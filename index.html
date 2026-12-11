@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f5132">
+  <meta name="theme-color" content="#1652ae">
+  <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
   <meta name="description" content="Calculadora de ECR (Encargo de Complemento de Recursos) para propostas de energia solar">
   <title>Calculadora ECR</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -13,10 +14,25 @@
 </head>
 <body>
   <header class="topo">
+    <span class="forma f1" aria-hidden="true"></span>
+    <span class="forma f2" aria-hidden="true"></span>
+    <span class="forma f3" aria-hidden="true"></span>
     <div class="topo-linha">
-      <h1>Calculadora ECR</h1>
-      <button class="btn-icone" id="btnCompartilhar" title="Copiar resumo para WhatsApp" aria-label="Copiar resumo">📋</button>
+      <div class="marca">
+        <svg class="marca-icone" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1l4 5 6-1 1 6 5 5-5 5-1 6-6-1-4 5-4-5-6 1-1-6-5-5 5-5 1-6 6 1z" fill="#fff"/><path d="M16 8l8 8-8 8-8-8z" fill="none" stroke="#1652ae" stroke-width="1.6"/><path d="M12 12l8 8M20 12l-8 8" stroke="#1652ae" stroke-width="1.2"/></svg>
+        <span>Ferramentas Comerciais</span>
+      </div>
+      <div class="acoes-topo">
+        <button class="btn-icone" id="btnTema" title="Alternar tema" aria-label="Alternar tema claro/escuro">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <button class="btn-icone" id="btnCompartilhar" title="Compartilhar resumo" aria-label="Compartilhar resumo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+        </button>
+      </div>
     </div>
+    <p class="eyebrow">Calculadora</p>
+    <h1>Encargo <span class="destaque-texto">ECR</span></h1>
     <!-- Resultado principal sempre visível -->
     <div class="placar" id="placar" aria-live="polite">
       <div class="placar-item destaque">
@@ -39,7 +55,7 @@
 
     <!-- CLIENTE -->
     <details class="cartao" open>
-      <summary>👤 Cliente</summary>
+      <summary><span class="eyebrow">Etapa 1</span>Cliente</summary>
       <div class="grade">
         <label class="campo">Grupo
           <div class="segmentado" data-name="grupo">
@@ -79,7 +95,7 @@
 
     <!-- SISTEMA -->
     <details class="cartao" open>
-      <summary>☀️ Sistema</summary>
+      <summary><span class="eyebrow">Etapa 2</span>Sistema</summary>
       <h3>Módulos</h3>
       <div class="lista" id="listaModulos"></div>
       <button type="button" class="btn-add" data-add="modulos">+ módulo</button>
@@ -97,7 +113,7 @@
 
     <!-- USO -->
     <details class="cartao" open>
-      <summary>⚡ Uso da energia</summary>
+      <summary><span class="eyebrow">Etapa 3</span>Uso da energia</summary>
       <label class="campo">Simultaneidade (consumo na hora da geração): <b id="simultVal">30%</b>
         <input id="simultaneidade" type="range" min="0" max="100" step="5">
       </label>
@@ -133,7 +149,7 @@
 
     <!-- RESULTADO DETALHADO -->
     <section class="cartao resultado">
-      <h2>📊 Resultado mensal</h2>
+      <h2><span class="eyebrow">Resultado</span>Fatura mensal</h2>
       <div class="barra-energia" id="barraEnergia" aria-hidden="true">
         <span class="seg auto"></span><span class="seg bat"></span><span class="seg comp"></span><span class="seg cred"></span>
       </div>
@@ -150,7 +166,7 @@
 
     <!-- TARIFAS -->
     <details class="cartao" id="cartaoTarifas">
-      <summary>⚙️ Tarifas e regras</summary>
+      <summary><span class="eyebrow">Configuração</span>Tarifas e regras</summary>
       <p class="nota">Valores sem tributos, em R$/kWh, conforme a resolução homologatória (REH) da distribuidora. Ficam salvos neste aparelho por grupo e classe.</p>
       <div class="grade">
         <label class="campo">Distribuidora / referência
@@ -198,7 +214,7 @@
     </details>
 
     <details class="cartao">
-      <summary>📘 Como o ECR funciona</summary>
+      <summary><span class="eyebrow">Entenda</span>Como o ECR funciona</summary>
       <div class="texto">
         <p><b>O que é.</b> O ECR foi criado pela Lei 15.269/2025 e regulamentado pela REN ANEEL 1.176/2026. A CDE passou a ter um teto. O que passar dele é devolvido pelos próprios beneficiários, reduzindo o desconto que recebem.</p>
         <p><b>Sobre o que incide.</b> Só sobre o <i>benefício</i> da energia <i>compensada</i> (a que vai para a rede e volta como crédito). Não é um aumento da conta toda.</p>
@@ -210,6 +226,7 @@
         <p class="nota">Estimativa para apoio comercial. Não substitui o cálculo da distribuidora.</p>
       </div>
     </details>
+    <p class="rodape">Estimativa para apoio comercial · Lei 15.269/2025 · REN ANEEL 1.176/2026</p>
   </main>
 
   <div class="toast" id="toast" role="status"></div>
