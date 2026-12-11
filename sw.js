@@ -1,6 +1,6 @@
 // Funciona offline em campo. Rede primeiro (para sempre pegar a versão nova), cache como reserva.
-const CACHE = 'calc-ecr-v2';
-const ARQUIVOS = ['./', 'index.html', 'css/style.css', 'js/calc.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'fonts/outfit-latin.woff2', 'fonts/outfit-latin-ext.woff2'];
+const CACHE = 'calc-ecr-v4';
+const ARQUIVOS = ['./', 'index.html', 'css/style.css?v=4', 'js/calc.js?v=4', 'js/app.js?v=4', 'manifest.webmanifest', 'icons/icon.svg', 'fonts/outfit-latin.woff2', 'fonts/outfit-latin-ext.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
