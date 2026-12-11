@@ -1,0 +1,12 @@
+{
+  "name": "Calculadora ECR",
+  "short_name": "ECR",
+  "description": "Estimativa do Encargo de Complemento de Recursos para propostas de energia solar",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f4",
+  "theme_color": "#0f5132",
+  "lang": "pt-BR",
+  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

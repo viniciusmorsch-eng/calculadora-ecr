@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f5132">
+  <meta name="description" content="Calculadora de ECR (Encargo de Complemento de Recursos) para propostas de energia solar">
+  <title>Calculadora ECR</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-linha">
+      <h1>Calculadora ECR</h1>
+      <button class="btn-icone" id="btnCompartilhar" title="Copiar resumo para WhatsApp" aria-label="Copiar resumo">📋</button>
+    </div>
+    <!-- Resultado principal sempre visível -->
+    <div class="placar" id="placar" aria-live="polite">
+      <div class="placar-item destaque">
+        <span class="rotulo">ECR estimado</span>
+        <strong id="rEcr">R$ 0</strong>
+        <small id="rEcrAno">R$ 0 / ano</small>
+      </div>
+      <div class="placar-item">
+        <span class="rotulo">Economia c/ ECR</span>
+        <strong id="rEconomia">R$ 0</strong>
+        <small id="rEconomiaPct">0%</small>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="aviso" id="avisoTarifa" hidden>
+      Tarifas de exemplo. Confira os valores da distribuidora do cliente em <b>Tarifas e regras</b>.
+    </div>
+
+    <!-- CLIENTE -->
+    <details class="cartao" open>
+      <summary>👤 Cliente</summary>
+      <div class="grade">
+        <label class="campo">Grupo
+          <div class="segmentado" data-name="grupo">
+            <button type="button" data-v="B">Grupo B</button>
+            <button type="button" data-v="A">Grupo A</button>
+          </div>
+        </label>
+        <label class="campo">Classe
+          <select id="classe">
+            <option value="residencial">Residencial</option>
+            <option value="comercial">Comercial</option>
+            <option value="industrial">Industrial</option>
+            <option value="rural">Rural</option>
+          </select>
+        </label>
+        <label class="campo so-b">Ligação
+          <select id="ligacao">
+            <option value="mono">Monofásica (30 kWh)</option>
+            <option value="bi">Bifásica (50 kWh)</option>
+            <option value="tri">Trifásica (100 kWh)</option>
+          </select>
+        </label>
+        <label class="campo">Consumo médio
+          <div class="com-unidade"><input id="consumo" type="number" inputmode="decimal" min="0" step="10"><span>kWh/mês</span></div>
+        </label>
+        <label class="campo">Enquadramento GD
+          <select id="modalidade">
+            <option value="GD2">GD II (pedido a partir de 08/01/2023)</option>
+            <option value="GD3">GD III (remoto &gt; 500 kW ou compartilhada ≥ 25%)</option>
+            <option value="GD1">GD I (direito adquirido até 07/01/2023)</option>
+          </select>
+        </label>
+        <label class="campo check so-gd1"><input type="checkbox" id="gd1Pequena"> Distribuidora com mercado &lt; 700 GWh/ano (GD I paga ECR)</label>
+        <label class="campo check"><input type="checkbox" id="remoto"> Autoconsumo remoto (geração longe da carga)</label>
+      </div>
+    </details>
+
+    <!-- SISTEMA -->
+    <details class="cartao" open>
+      <summary>☀️ Sistema</summary>
+      <h3>Módulos</h3>
+      <div class="lista" id="listaModulos"></div>
+      <button type="button" class="btn-add" data-add="modulos">+ módulo</button>
+
+      <h3>Inversores</h3>
+      <div class="lista" id="listaInversores"></div>
+      <button type="button" class="btn-add" data-add="inversores">+ inversor</button>
+
+      <h3>Baterias</h3>
+      <div class="lista" id="listaBaterias"></div>
+      <button type="button" class="btn-add" data-add="baterias">+ bateria</button>
+
+      <div class="resumo-sistema" id="resumoSistema"></div>
+    </details>
+
+    <!-- USO -->
+    <details class="cartao" open>
+      <summary>⚡ Uso da energia</summary>
+      <label class="campo">Simultaneidade (consumo na hora da geração): <b id="simultVal">30%</b>
+        <input id="simultaneidade" type="range" min="0" max="100" step="5">
+      </label>
+      <div class="atalhos" id="atalhosSimult">
+        <button type="button" data-s="20">Residência fora o dia (20%)</button>
+        <button type="button" data-s="35">Residência home office (35%)</button>
+        <button type="button" data-s="60">Comércio diurno (60%)</button>
+        <button type="button" data-s="80">Indústria / irrigação diurna (80%)</button>
+      </div>
+      <div class="grade">
+        <label class="campo">Produtividade do sistema
+          <div class="com-unidade"><input id="produtividade" type="number" inputmode="decimal" min="0" step="1"><span>kWh/kWp/mês</span></div>
+        </label>
+      </div>
+      <details class="sub">
+        <summary>Parâmetros da bateria</summary>
+        <div class="grade">
+          <label class="campo">Profundidade de descarga
+            <div class="com-unidade"><input id="dodBateria" type="number" inputmode="decimal" min="0" max="100"><span>%</span></div>
+          </label>
+          <label class="campo">Eficiência ida e volta
+            <div class="com-unidade"><input id="eficienciaBateria" type="number" inputmode="decimal" min="1" max="100"><span>%</span></div>
+          </label>
+          <label class="campo">Ciclos por mês
+            <div class="com-unidade"><input id="ciclosMes" type="number" inputmode="decimal" min="0" step="1"><span>ciclos</span></div>
+          </label>
+          <label class="campo">Horas de descarga por ciclo
+            <div class="com-unidade"><input id="horasDescarga" type="number" inputmode="decimal" min="0" step="0.5"><span>h</span></div>
+          </label>
+        </div>
+      </details>
+    </details>
+
+    <!-- RESULTADO DETALHADO -->
+    <section class="cartao resultado">
+      <h2>📊 Resultado mensal</h2>
+      <div class="barra-energia" id="barraEnergia" aria-hidden="true">
+        <span class="seg auto"></span><span class="seg bat"></span><span class="seg comp"></span><span class="seg cred"></span>
+      </div>
+      <ul class="legenda">
+        <li><i class="auto"></i>Autoconsumo (sem ECR)</li>
+        <li><i class="bat"></i>Via bateria (sem ECR)</li>
+        <li><i class="comp"></i>Compensada (com ECR)</li>
+        <li><i class="cred"></i>Sobra de créditos</li>
+      </ul>
+      <table class="tabela" id="tabelaEnergia"></table>
+      <table class="tabela" id="tabelaReais"></table>
+      <div class="comparativo" id="comparativo"></div>
+    </section>
+
+    <!-- TARIFAS -->
+    <details class="cartao" id="cartaoTarifas">
+      <summary>⚙️ Tarifas e regras</summary>
+      <p class="nota">Valores sem tributos, em R$/kWh, conforme a resolução homologatória (REH) da distribuidora. Ficam salvos neste aparelho por grupo e classe.</p>
+      <div class="grade">
+        <label class="campo">Distribuidora / referência
+          <input id="distribuidora" type="text" placeholder="ex.: Cemig REH 3.589/2026">
+        </label>
+        <label class="campo">Tarifa cheia (TE + TUSD)
+          <div class="com-unidade"><input id="tarifaCheia" type="number" inputmode="decimal" step="0.00001"><span>R$/kWh</span></div>
+        </label>
+        <label class="campo">Tarifa SCEE (componentes não-energia)
+          <div class="com-unidade"><input id="tarifaSCEE" type="number" inputmode="decimal" step="0.00001"><span>R$/kWh</span></div>
+        </label>
+        <label class="campo">TUSD Fio B
+          <div class="com-unidade"><input id="fioB" type="number" inputmode="decimal" step="0.00001"><span>R$/kWh</span></div>
+        </label>
+        <label class="campo">Ano de referência (Fio B GD II)
+          <select id="anoFioB">
+            <option value="2026">2026 (60%)</option>
+            <option value="2027">2027 (75%)</option>
+            <option value="2028">2028 (90%)</option>
+          </select>
+        </label>
+        <label class="campo">% do Fio B pago pela GD II
+          <div class="com-unidade"><input id="pctFioB" type="number" inputmode="decimal" min="0" max="100"><span>%</span></div>
+        </label>
+        <label class="campo so-gd3">TUSD Fio A (GD III)
+          <div class="com-unidade"><input id="fioA" type="number" inputmode="decimal" step="0.00001"><span>R$/kWh</span></div>
+        </label>
+        <label class="campo so-gd3">% do Fio A pago (GD III)
+          <div class="com-unidade"><input id="pctFioA" type="number" inputmode="decimal" min="0" max="100"><span>%</span></div>
+        </label>
+        <label class="campo so-gd3">TFSEE + P&amp;D (GD III)
+          <div class="com-unidade"><input id="tfseePD" type="number" inputmode="decimal" step="0.00001"><span>R$/kWh</span></div>
+        </label>
+        <label class="campo">Fator ECR
+          <div class="com-unidade"><input id="fatorECR" type="number" inputmode="decimal" min="0" max="100" step="0.1"><span>%</span></div>
+        </label>
+        <label class="campo">Tributos na fatura (ICMS + PIS/COFINS)
+          <div class="com-unidade"><input id="tributos" type="number" inputmode="decimal" min="0" max="60" step="0.5"><span>%</span></div>
+        </label>
+      </div>
+      <div class="botoes">
+        <button type="button" id="btnRestaurar" class="btn-sec">Restaurar exemplo</button>
+      </div>
+      <p class="nota" id="notaUnitario"></p>
+    </details>
+
+    <details class="cartao">
+      <summary>📘 Como o ECR funciona</summary>
+      <div class="texto">
+        <p><b>O que é.</b> O ECR foi criado pela Lei 15.269/2025 e regulamentado pela REN ANEEL 1.176/2026. A CDE passou a ter um teto. O que passar dele é devolvido pelos próprios beneficiários, reduzindo o desconto que recebem.</p>
+        <p><b>Sobre o que incide.</b> Só sobre o <i>benefício</i> da energia <i>compensada</i> (a que vai para a rede e volta como crédito). Não é um aumento da conta toda.</p>
+        <p class="formula">ECR = Fator ECR × (Tarifa SCEE − parcela do Fio B paga) × kWh compensados</p>
+        <p><b>Quem paga.</b> GD II e GD III. GD I só em distribuidoras com mercado abaixo de 700 GWh/ano.</p>
+        <p><b>Como reduzir.</b> Energia usada na hora da geração e energia que passa pela bateria não são compensadas, então não pagam ECR. Por isso simultaneidade e bateria pesam tanto.</p>
+        <p><b>Quando.</b> A partir do orçamento da CDE de 2027. De janeiro a junho de 2027 pode vir embutido como desconto menor; depois, em linha própria na fatura.</p>
+        <p><b>Fator.</b> 52,4% é a prévia da ANEEL para a MMGD (NT 192/2026). O valor definitivo depende do orçamento da CDE 2027 e de ato posterior: atualize em Tarifas e regras quando sair.</p>
+        <p class="nota">Estimativa para apoio comercial. Não substitui o cálculo da distribuidora.</p>
+      </div>
+    </details>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <template id="tplModulo">
+    <div class="item">
+      <input type="number" inputmode="numeric" min="0" class="qtd" aria-label="Quantidade" data-k="qtd">
+      <span class="x">×</span>
+      <div class="com-unidade"><input type="number" inputmode="numeric" min="0" step="5" aria-label="Potência do módulo" data-k="potenciaW"><span>W</span></div>
+      <button type="button" class="btn-rem" aria-label="Remover">✕</button>
+    </div>
+  </template>
+  <template id="tplInversor">
+    <div class="item">
+      <input type="number" inputmode="numeric" min="0" class="qtd" aria-label="Quantidade" data-k="qtd">
+      <span class="x">×</span>
+      <div class="com-unidade"><input type="number" inputmode="decimal" min="0" step="0.5" aria-label="Potência do inversor" data-k="potenciaKW"><span>kW</span></div>
+      <button type="button" class="btn-rem" aria-label="Remover">✕</button>
+    </div>
+  </template>
+  <template id="tplBateria">
+    <div class="item">
+      <input type="number" inputmode="numeric" min="0" class="qtd" aria-label="Quantidade" data-k="qtd">
+      <span class="x">×</span>
+      <div class="com-unidade"><input type="number" inputmode="decimal" min="0" step="0.1" aria-label="Capacidade" data-k="capacidadeKWh"><span>kWh</span></div>
+      <div class="com-unidade"><input type="number" inputmode="decimal" min="0" step="0.1" aria-label="Potência" data-k="potenciaKW"><span>kW</span></div>
+      <button type="button" class="btn-rem" aria-label="Remover">✕</button>
+    </div>
+  </template>
+
+  <script src="js/calc.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

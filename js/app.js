@@ -1,0 +1,307 @@
+/* Interface da Calculadora ECR. Estado salvo no aparelho (localStorage). */
+(function () {
+  'use strict';
+
+  const CHAVE = 'calc-ecr-v1';
+  const $ = (id) => document.getElementById(id);
+
+  // Tarifas de exemplo (sem tributos). Cemig B1 REH 3.589/2026 para o Grupo B.
+  // Valores do Grupo A e de Fio A/TFSEE são ilustrativos: o representante deve ajustar.
+  const TARIFA_EXEMPLO = {
+    B: { distribuidora: 'Exemplo: Cemig B1 (REH 3.589/2026)', tarifaCheia: 0.90329, tarifaSCEE: 0.62352, fioB: 0.26819,
+         anoFioB: 2027, pctFioB: 75, fioA: 0.05, pctFioA: 40, tfseePD: 0.01, fatorECR: 52.4, tributos: 0 },
+    A: { distribuidora: 'Exemplo ilustrativo Grupo A (verde, fora ponta)', tarifaCheia: 0.55, tarifaSCEE: 0.2, fioB: 0,
+         anoFioB: 2027, pctFioB: 75, fioA: 0.03, pctFioA: 40, tfseePD: 0.005, fatorECR: 52.4, tributos: 0 },
+  };
+  const CAMPOS_TARIFA = Object.keys(TARIFA_EXEMPLO.B);
+
+  const PADRAO = {
+    cliente: { grupo: 'B', classe: 'residencial', ligacao: 'bi', consumoKWh: 500, modalidade: 'GD2', gd1Pequena: false, remoto: false },
+    sistema: {
+      modulos: [{ qtd: 8, potenciaW: 585 }],
+      inversores: [{ qtd: 1, potenciaKW: 4 }],
+      baterias: [],
+    },
+    uso: { simultaneidade: 30, produtividade: 115, dodBateria: 90, eficienciaBateria: 90, ciclosMes: 30, horasDescarga: 4 },
+    tarifas: {}, // por "grupo-classe"
+  };
+
+  let estado = carregar();
+
+  function carregar() {
+    try {
+      const s = JSON.parse(localStorage.getItem(CHAVE));
+      if (s && s.cliente) return Object.assign(structuredClone(PADRAO), s);
+    } catch (_) { /* estado inválido: usa padrão */ }
+    return structuredClone(PADRAO);
+  }
+  const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (_) {} };
+
+  const chaveTarifa = () => `${estado.cliente.grupo}-${estado.cliente.classe}`;
+  function tarifasAtuais() {
+    const k = chaveTarifa();
+    if (!estado.tarifas[k]) estado.tarifas[k] = { ...TARIFA_EXEMPLO[estado.cliente.grupo], exemplo: true };
+    return estado.tarifas[k];
+  }
+
+  // ---------- Formatação ----------
+  const brl = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  const brl2 = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 5 });
+  const kwh = (v) => `${Math.round(v || 0).toLocaleString('pt-BR')} kWh`;
+  const pct = (v) => `${Math.round((v || 0) * 100)}%`;
+  const n1 = (v) => (v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+
+  // ---------- Listas de equipamentos ----------
+  const LISTAS = {
+    modulos: { el: 'listaModulos', tpl: 'tplModulo', novo: { qtd: 1, potenciaW: 585 } },
+    inversores: { el: 'listaInversores', tpl: 'tplInversor', novo: { qtd: 1, potenciaKW: 5 } },
+    baterias: { el: 'listaBaterias', tpl: 'tplBateria', novo: { qtd: 1, capacidadeKWh: 5, potenciaKW: 2.5 } },
+  };
+
+  function desenharLista(nome) {
+    const cfg = LISTAS[nome];
+    const box = $(cfg.el);
+    box.innerHTML = '';
+    estado.sistema[nome].forEach((item, idx) => {
+      const node = $(cfg.tpl).content.firstElementChild.cloneNode(true);
+      node.querySelectorAll('input[data-k]').forEach((inp) => {
+        inp.value = item[inp.dataset.k];
+        inp.addEventListener('input', () => { item[inp.dataset.k] = parseFloat(inp.value) || 0; atualizar(); });
+      });
+      node.querySelector('.btn-rem').addEventListener('click', () => {
+        estado.sistema[nome].splice(idx, 1);
+        desenharLista(nome); atualizar();
+      });
+      box.appendChild(node);
+    });
+    if (!estado.sistema[nome].length) {
+      box.innerHTML = `<p class="nota">${nome === 'baterias' ? 'Sem baterias.' : 'Nenhum item.'}</p>`;
+    }
+  }
+
+  document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => {
+    const nome = b.dataset.add;
+    estado.sistema[nome].push({ ...LISTAS[nome].novo });
+    desenharLista(nome); atualizar();
+  }));
+
+  // ---------- Ligações de campos simples ----------
+  function ligar(id, alvo, prop, tipo = 'num') {
+    const el = $(id);
+    const obj = () => (typeof alvo === 'function' ? alvo() : alvo);
+    const ler = () => (tipo === 'bool' ? el.checked : tipo === 'txt' ? el.value : parseFloat(el.value) || 0);
+    el.addEventListener(tipo === 'num' || tipo === 'txt' ? 'input' : 'change', () => {
+      obj()[prop] = ler();
+      if (alvo === tarifasAtuais) obj().exemplo = false;
+      atualizar();
+    });
+  }
+
+  ligar('consumo', () => estado.cliente, 'consumoKWh');
+  ligar('ligacao', () => estado.cliente, 'ligacao', 'txt');
+  ligar('modalidade', () => estado.cliente, 'modalidade', 'txt');
+  ligar('gd1Pequena', () => estado.cliente, 'gd1Pequena', 'bool');
+  ligar('remoto', () => estado.cliente, 'remoto', 'bool');
+  ['produtividade', 'dodBateria', 'eficienciaBateria', 'ciclosMes', 'horasDescarga'].forEach((k) => ligar(k, () => estado.uso, k));
+  ['tarifaCheia', 'tarifaSCEE', 'fioB', 'pctFioB', 'fioA', 'pctFioA', 'tfseePD', 'fatorECR', 'tributos'].forEach((k) => ligar(k, tarifasAtuais, k));
+  ligar('distribuidora', tarifasAtuais, 'distribuidora', 'txt');
+
+  $('classe').addEventListener('change', (e) => { estado.cliente.classe = e.target.value; preencher(); atualizar(); });
+  $('anoFioB').addEventListener('change', (e) => {
+    const t = tarifasAtuais();
+    t.anoFioB = +e.target.value;
+    t.pctFioB = ECR.FIO_B_GDII[t.anoFioB];
+    $('pctFioB').value = t.pctFioB;
+    atualizar();
+  });
+
+  document.querySelectorAll('.segmentado').forEach((seg) => {
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      estado.cliente[seg.dataset.name] = b.dataset.v;
+      preencher(); atualizar();
+    });
+  });
+
+  const slider = $('simultaneidade');
+  slider.addEventListener('input', () => { estado.uso.simultaneidade = +slider.value; atualizar(); });
+  $('atalhosSimult').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    estado.uso.simultaneidade = +b.dataset.s; slider.value = b.dataset.s; atualizar();
+  });
+
+  $('btnRestaurar').addEventListener('click', () => {
+    estado.tarifas[chaveTarifa()] = { ...TARIFA_EXEMPLO[estado.cliente.grupo], exemplo: true };
+    preencher(); atualizar(); toast('Tarifas de exemplo restauradas');
+  });
+
+  // ---------- Preencher formulário a partir do estado ----------
+  function preencher() {
+    const c = estado.cliente;
+    document.querySelectorAll('.segmentado[data-name="grupo"] button').forEach((b) => b.classList.toggle('ativo', b.dataset.v === c.grupo));
+    $('classe').value = c.classe;
+    $('ligacao').value = c.ligacao;
+    $('consumo').value = c.consumoKWh;
+    $('modalidade').value = c.modalidade;
+    $('gd1Pequena').checked = !!c.gd1Pequena;
+    $('remoto').checked = !!c.remoto;
+    Object.entries(estado.uso).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
+    const t = tarifasAtuais();
+    CAMPOS_TARIFA.forEach((k) => { if ($(k)) $(k).value = t[k]; });
+    Object.keys(LISTAS).forEach(desenharLista);
+  }
+
+  // ---------- Cálculo e saída ----------
+  let ultimo = null;
+
+  function entrada(over = {}) {
+    return {
+      cliente: estado.cliente,
+      sistema: over.sistema || estado.sistema,
+      uso: { ...estado.uso, ...(over.uso || {}) },
+      tarifas: tarifasAtuais(),
+    };
+  }
+
+  function linhas(tbl, caption, rows) {
+    tbl.innerHTML = `<caption>${caption}</caption>` + rows
+      .filter(Boolean)
+      .map(([a, b, cls]) => `<tr class="${cls || ''}"><td>${a}</td><td>${b}</td></tr>`).join('');
+  }
+
+  function atualizar() {
+    const c = estado.cliente;
+    document.querySelectorAll('.so-b').forEach((el) => (el.hidden = c.grupo !== 'B'));
+    document.querySelectorAll('.so-gd1').forEach((el) => (el.hidden = c.modalidade !== 'GD1'));
+    document.querySelectorAll('.so-gd3').forEach((el) => (el.hidden = c.modalidade !== 'GD3'));
+    $('simultVal').textContent = c.remoto ? '0% (remoto)' : `${estado.uso.simultaneidade}%`;
+    slider.disabled = !!c.remoto;
+    document.querySelectorAll('#atalhosSimult button').forEach((b) => b.classList.toggle('ativo', +b.dataset.s === estado.uso.simultaneidade));
+
+    const t = tarifasAtuais();
+    $('avisoTarifa').hidden = !t.exemplo;
+
+    const r = ECR.calcular(entrada());
+    ultimo = r;
+    const d = r.dimensionamento, e = r.energia, R = r.reais, u = r.unitario;
+
+    // Placar
+    $('rEcr').textContent = `${brl(R.ecr)}/mês`;
+    $('rEcrAno').textContent = u.aplicaECR ? `${brl(R.ecrAno)} por ano` : 'Não se aplica (GD I)';
+    $('rEconomia').textContent = `${brl(R.economiaComECR)}/mês`;
+    $('rEconomiaPct').textContent = `${pct(r.pctEconomiaComECR)} da conta (sem ECR: ${pct(r.pctEconomiaSemECR)})`;
+
+    // Resumo do sistema
+    const chips = [
+      `${n1(d.kWp)} kWp`, `${d.nModulos} módulos`, `${n1(d.kWca)} kW inversor`,
+      d.bateriaKWh ? `${n1(d.bateriaKWh)} kWh / ${n1(d.bateriaKW)} kW bateria` : null,
+      `~${kwh(e.geracao)}/mês`, `cobre ${pct(e.cobertura)} do consumo`,
+    ].filter(Boolean).map((s) => `<span class="chip">${s}</span>`);
+    if (d.kWca && (d.razaoCCCA > 1.35 || d.razaoCCCA < 0.8)) {
+      chips.push(`<span class="chip alerta">Razão CC/CA ${n1(d.razaoCCCA)}: confira o dimensionamento</span>`);
+    }
+    $('resumoSistema').innerHTML = chips.join('');
+
+    // Barra de energia (fração da geração)
+    const G = e.geracao || 1;
+    const segs = $('barraEnergia').children;
+    [e.autoconsumo, e.bateria + e.perdasBateria, e.compensada, e.creditos].forEach((v, i) => { segs[i].style.width = `${(v / G) * 100}%`; });
+
+    linhas($('tabelaEnergia'), 'Energia', [
+      ['Geração estimada', kwh(e.geracao)],
+      ['Autoconsumo instantâneo', kwh(e.autoconsumo)],
+      d.bateriaKWh ? ['Fornecida pela bateria', kwh(e.bateria)] : null,
+      ['Injetada na rede', kwh(e.injetada)],
+      ['Compensada (base do ECR)', kwh(e.compensada), 'ecr'],
+      e.creditos > 0.5 ? ['Créditos excedentes', kwh(e.creditos)] : null,
+      e.minimo ? ['Mínimo faturável (disponibilidade)', kwh(e.minimo)] : null,
+    ]);
+
+    linhas($('tabelaReais'), 'Fatura mensal estimada', [
+      ['Conta sem solar', brl(R.faturaSemSolar)],
+      ['Conta com solar, sem ECR', brl(R.faturaSemECR)],
+      ['Benefício bruto (CDE)', brl(R.beneficioBruto)],
+      [`ECR (${n1(u.fator * 100)}% do benefício)`, brl(R.ecr), 'ecr'],
+      ['Conta com solar e ECR', brl(R.faturaComECR), 'forte'],
+      ['Economia mensal com ECR', brl(R.economiaComECR), 'forte'],
+    ]);
+
+    $('notaUnitario').innerHTML = `Por kWh compensado: benefício bruto ${brl2(u.beneficio)} ` +
+      `(SCEE ${brl2(u.scee)} − pago pela GD ${brl2(u.pagoGD)}) → ECR ${brl2(u.ecr)}.`;
+
+    comparativo(r);
+    salvar();
+  }
+
+  function comparativo(r) {
+    const box = $('comparativo');
+    if (!r.unitario.aplicaECR || estado.cliente.remoto) {
+      box.innerHTML = estado.cliente.remoto
+        ? 'No autoconsumo remoto toda a geração é compensada, então todo o benefício fica sujeito ao ECR. Bateria e simultaneidade não ajudam aqui.'
+        : '';
+      return;
+    }
+    const msgs = [];
+    const d = r.dimensionamento;
+    if (d.bateriaKWh > 0) {
+      const sem = ECR.calcular(entrada({ sistema: { ...estado.sistema, baterias: [] } }));
+      const evita = sem.reais.ecr - r.reais.ecr;
+      msgs.push(`As baterias evitam <b>${brl(evita)}/mês</b> de ECR (${brl(evita * 12)} por ano) e aumentam a economia em <b>${brl(r.reais.economiaComECR - sem.reais.economiaComECR)}/mês</b>.`);
+    } else {
+      const hip = { qtd: 1, capacidadeKWh: 10, potenciaKW: 5 };
+      const com = ECR.calcular(entrada({ sistema: { ...estado.sistema, baterias: [hip] } }));
+      const evita = r.reais.ecr - com.reais.ecr;
+      if (evita > 1) msgs.push(`Com uma bateria de 10 kWh, o ECR cairia <b>${brl(evita)}/mês</b> (${brl(evita * 12)} por ano).`);
+    }
+    const s = estado.uso.simultaneidade;
+    if (s <= 80) {
+      const mais = ECR.calcular(entrada({ uso: { simultaneidade: s + 20 } }));
+      const dif = r.reais.ecr - mais.reais.ecr;
+      if (dif > 1) msgs.push(`Deslocar consumo para o dia (simultaneidade ${s}% → ${s + 20}%) reduz o ECR em <b>${brl(dif)}/mês</b>.`);
+    }
+    box.innerHTML = msgs.map((m) => `<p style="margin:4px 0">${m}</p>`).join('');
+  }
+
+  // ---------- Compartilhar resumo ----------
+  $('btnCompartilhar').addEventListener('click', async () => {
+    if (!ultimo) return;
+    const r = ultimo, d = r.dimensionamento, e = r.energia, R = r.reais, c = estado.cliente;
+    const nomes = { GD1: 'GD I', GD2: 'GD II', GD3: 'GD III' };
+    const texto = [
+      '*Simulação de ECR – Energia Solar*',
+      `Cliente: Grupo ${c.grupo}, ${c.classe}, ${nomes[c.modalidade]}${c.remoto ? ', autoconsumo remoto' : ''}`,
+      `Consumo: ${kwh(e.consumo)}/mês`,
+      `Sistema: ${n1(d.kWp)} kWp (${d.nModulos} módulos), inversor ${n1(d.kWca)} kW${d.bateriaKWh ? `, bateria ${n1(d.bateriaKWh)} kWh` : ''}`,
+      `Geração estimada: ${kwh(e.geracao)}/mês`,
+      `Simultaneidade: ${c.remoto ? 0 : estado.uso.simultaneidade}%`,
+      '',
+      `Conta sem solar: ${brl(R.faturaSemSolar)}`,
+      `Conta com solar (com ECR): ${brl(R.faturaComECR)}`,
+      `ECR estimado: ${brl(R.ecr)}/mês (${brl(R.ecrAno)}/ano)`,
+      `Economia: ${brl(R.economiaComECR)}/mês (${pct(r.pctEconomiaComECR)})`,
+      '',
+      `_Estimativa. Fator ECR ${n1(r.unitario.fator * 100)}% (prévia ANEEL), sujeito a alteração._`,
+    ].join('\n');
+    try {
+      if (navigator.share) await navigator.share({ text: texto });
+      else { await navigator.clipboard.writeText(texto); toast('Resumo copiado'); }
+    } catch (_) {
+      try { await navigator.clipboard.writeText(texto); toast('Resumo copiado'); } catch (__) { toast('Não foi possível copiar'); }
+    }
+  });
+
+  let tTimer;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(tTimer); tTimer = setTimeout(() => t.classList.remove('on'), 2000);
+  }
+
+  // ---------- Início ----------
+  slider.value = estado.uso.simultaneidade;
+  preencher();
+  atualizar();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
