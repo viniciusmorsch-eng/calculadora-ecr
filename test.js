@@ -28,3 +28,10 @@ const cb115 = CAT.find((m) => m.id === 'SBW200-CB115');
 const dd = ECR.dimensionamento({ modulos: [], inversores: [], baterias: [{ qtd: 2, capacidadeKWh: cb115.energiaNominalKWh, utilKWh: cb115.energiaUtilKWh, potenciaKW: cb115.potenciaKW }] });
 assert.ok(Math.abs(dd.bateriaUtilKWh - 22.12) < 0.01);
 console.log('catalogo ok');
+// Payback: 12.000 de investimento e 200/mês sem reajuste = 5 anos
+const pb = ECR.payback({ investimento: 12000, economiaMes: 200 });
+assert.ok(Math.abs(pb.anos - 5) < 1e-9 && Math.abs(pb.simplesAnos - 5) < 1e-9);
+const pb2 = ECR.payback({ investimento: 12000, economiaMes: 200, reajustePct: 6 });
+assert.ok(pb2.anos < 5 && pb2.anos > 4.4, 'reajuste encurta o payback ' + pb2.anos);
+assert.strictEqual(ECR.payback({ investimento: 1e9, economiaMes: 10 }).anos, null);
+console.log('payback ok', pb2.anos.toFixed(2));

@@ -132,7 +132,30 @@
     };
   }
 
-  const api = { calcular, dimensionamento, tarifaGD, CUSTO_DISPONIBILIDADE, FIO_B_GDII };
+  // Payback: economia mensal do 1º ano, corrigida pelo reajuste da tarifa e pela perda de geração dos módulos.
+  function payback({ investimento, economiaMes, reajustePct = 0, degradacaoPct = 0, anos = 25 }) {
+    const inv = Math.max(0, +investimento || 0);
+    const eco1 = Math.max(0, (+economiaMes || 0) * 12);
+    const fluxo = [];
+    let acum = -inv, anosPayback = null;
+    for (let n = 1; n <= anos; n++) {
+      const eco = eco1 * Math.pow(1 + reajustePct / 100, n - 1) * Math.pow(1 - degradacaoPct / 100, n - 1);
+      const antes = acum;
+      acum += eco;
+      if (anosPayback === null && acum >= 0 && eco > 0) anosPayback = (n - 1) + (-antes) / eco;
+      fluxo.push({ ano: n, economia: eco, acumulado: acum });
+    }
+    const total = fluxo.reduce((s, f) => s + f.economia, 0);
+    return {
+      investimento: inv,
+      simplesAnos: inv > 0 && eco1 > 0 ? inv / eco1 : null,
+      anos: inv > 0 ? anosPayback : null, // null = não se paga no horizonte
+      fluxo, economiaTotal: total, saldo: total - inv,
+      retornoX: inv > 0 ? total / inv : null,
+    };
+  }
+
+  const api = { calcular, dimensionamento, tarifaGD, payback, CUSTO_DISPONIBILIDADE, FIO_B_GDII };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ECR = api;
 })(typeof window !== 'undefined' ? window : globalThis);

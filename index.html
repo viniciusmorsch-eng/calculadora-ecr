@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-solturi.jpg" type="image/jpeg">
   <link rel="apple-touch-icon" href="icons/icone-solturi.jpg">
-  <link rel="stylesheet" href="css/style.css?v=10">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <div class="wrap">
@@ -181,6 +181,28 @@
       </details>
     </section>
 
+    <!-- ============ INVESTIMENTO ============ -->
+    <section class="panel area-invest" aria-labelledby="h-invest">
+      <div class="panel-head">
+        <h2 id="h-invest">Investimento e payback</h2>
+        <p>Valor total da proposta: equipamentos, baterias e instalação.</p>
+      </div>
+      <div class="field">
+        <label class="label" for="investimento">Investimento total <small>valor da proposta</small></label>
+        <div class="num"><span class="unit pre">R$</span><input id="investimento" type="number" inputmode="decimal" min="0" step="100" placeholder="0"></div>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label class="label" for="reajuste">Reajuste da tarifa <small>média por ano</small></label>
+          <div class="num small"><input id="reajuste" type="number" inputmode="decimal" min="0" max="30" step="0.5"><span class="unit">% a.a.</span></div>
+        </div>
+        <div class="field">
+          <label class="label" for="degradacao">Perda dos módulos <small>por ano</small></label>
+          <div class="num small"><input id="degradacao" type="number" inputmode="decimal" min="0" max="5" step="0.1"><span class="unit">% a.a.</span></div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ RESULTADO ============ -->
     <aside class="result" id="resultado" aria-label="Resultado">
       <div class="hero">
@@ -192,6 +214,18 @@
       <div class="stats">
         <div class="stat"><span class="k">Economia com ECR</span><span class="v" id="rEconomia">R$ 0</span><span class="k" id="rEconomiaPct"></span></div>
         <div class="stat"><span class="k">Conta com solar</span><span class="v" id="rConta">R$ 0</span><span class="k" id="rContaSem"></span></div>
+      </div>
+      <div class="report-card" id="cardPayback">
+        <div class="pb-head">
+          <h2>Payback</h2>
+          <p class="pb-big" id="rPayback">—</p>
+        </div>
+        <p class="hint" id="rPaybackObs">Informe o investimento total para calcular o retorno.</p>
+        <div class="pb-grafico" id="graficoPayback" hidden></div>
+        <div class="stats pb-stats" id="pbStats" hidden>
+          <div class="stat"><span class="k">Economia em 25 anos</span><span class="v" id="rEco25">R$ 0</span></div>
+          <div class="stat"><span class="k">Retorno sobre o investimento</span><span class="v" id="rRetorno">0×</span></div>
+        </div>
       </div>
       <div class="report-card">
         <h2>Destino da energia gerada</h2>
@@ -288,6 +322,7 @@
 <a class="barra-movel" href="#resultado" id="barraMovel">
   <span><small>ECR</small><b id="mEcr">R$ 0</b></span>
   <span><small>Economia</small><b id="mEconomia">R$ 0</b></span>
+  <span id="mPaybackBox" hidden><small>Payback</small><b id="mPayback">—</b></span>
   <span class="ver-res">Ver resultado ↓</span>
 </a>
 
@@ -321,8 +356,8 @@
   </div>
 </template>
 
-<script src="js/catalogo.js?v=10"></script>
-<script src="js/calc.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/catalogo.js?v=11"></script>
+<script src="js/calc.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
 </body>
 </html>

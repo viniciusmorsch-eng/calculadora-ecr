@@ -23,6 +23,7 @@
       baterias: [],
     },
     uso: { simultaneidade: 30, produtividade: 115, eficienciaBateria: 90, ciclosMes: 30, horasDescarga: 4 },
+    investimento: { valor: 0, reajuste: 6, degradacao: 0.5 },
     tarifas: {}, // por "grupo-classe"
   };
 
@@ -35,6 +36,7 @@
       const s = JSON.parse(localStorage.getItem(CHAVE));
       if (s && s.cliente) {
         const e = Object.assign(structuredClone(PADRAO), s);
+        e.investimento = Object.assign(structuredClone(PADRAO.investimento), s.investimento || {});
         // Baterias antigas (digitadas à mão) são descartadas: agora só modelos do catálogo
         e.sistema.baterias = (e.sistema.baterias || []).filter((b) => modeloBateria(b.modelo));
         return e;
@@ -148,6 +150,8 @@
   ligar('gd1Pequena', () => estado.cliente, 'gd1Pequena', 'bool');
   ligar('remoto', () => estado.cliente, 'remoto', 'bool');
   ['produtividade', 'eficienciaBateria', 'ciclosMes', 'horasDescarga'].forEach((k) => ligar(k, () => estado.uso, k));
+  ligar('investimento', () => estado.investimento, 'valor');
+  ['reajuste', 'degradacao'].forEach((k) => ligar(k, () => estado.investimento, k));
   ['tarifaCheia', 'tarifaSCEE', 'fioB', 'pctFioB', 'fioA', 'pctFioA', 'tfseePD', 'fatorECR', 'tributos'].forEach((k) => ligar(k, tarifasAtuais, k));
   ligar('distribuidora', tarifasAtuais, 'distribuidora', 'txt');
 
@@ -191,6 +195,9 @@
     $('gd1Pequena').checked = !!c.gd1Pequena;
     $('remoto').checked = !!c.remoto;
     Object.entries(estado.uso).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
+    $('investimento').value = estado.investimento.valor || '';
+    $('reajuste').value = estado.investimento.reajuste;
+    $('degradacao').value = estado.investimento.degradacao;
     const t = tarifasAtuais();
     CAMPOS_TARIFA.forEach((k) => { if ($(k)) $(k).value = t[k]; });
     Object.keys(LISTAS).forEach(desenharLista);
@@ -301,9 +308,71 @@
     $('notaUnitario').innerHTML = `Por kWh compensado: benefício bruto ${brl2(u.beneficio)} ` +
       `(SCEE ${brl2(u.scee)} − pago pela GD ${brl2(u.pagoGD)}) → ECR ${brl2(u.ecr)}.`;
 
+    ultimoPb = mostrarPayback(r);
     $('memoria').innerHTML = memoria(r, t);
     comparativo(r);
     salvar();
+  }
+
+  // ---------- Payback ----------
+  let ultimoPb = null;
+  const anosTxt = (a) => {
+    const total = Math.round(a * 12), y = Math.floor(total / 12), m = total % 12;
+    return [y ? `${y} ${y === 1 ? 'ano' : 'anos'}` : '', m ? `${m} ${m === 1 ? 'mês' : 'meses'}` : ''].filter(Boolean).join(' e ') || 'menos de 1 mês';
+  };
+  function calcPayback(economiaMes) {
+    const i = estado.investimento;
+    return ECR.payback({ investimento: i.valor, economiaMes, reajustePct: num0(i.reajuste), degradacaoPct: num0(i.degradacao) });
+  }
+  function mostrarPayback(r) {
+    const tem = num0(estado.investimento.valor) > 0;
+    const pb = tem ? calcPayback(r.reais.economiaComECR) : null;
+    $('graficoPayback').hidden = $('pbStats').hidden = !tem;
+    $('mPaybackBox').hidden = !(tem && pb.anos !== null);
+    const big = $('rPayback');
+    if (!tem) {
+      big.textContent = '—'; big.className = 'pb-big';
+      $('rPaybackObs').textContent = 'Informe o investimento total para calcular o retorno.';
+      return null;
+    }
+    if (pb.anos === null) {
+      big.innerHTML = '&gt; 25<small>anos</small>'; big.className = 'pb-big ruim';
+      $('rPaybackObs').textContent = 'A economia não cobre o investimento em 25 anos.';
+    } else {
+      big.innerHTML = `${n1(Math.round(pb.anos * 10) / 10)}<small>anos</small>`;
+      big.className = 'pb-big' + (pb.anos > 8 ? ' ruim' : '');
+      const semECR = calcPayback(r.reais.economiaSemECR);
+      const dif = semECR.anos !== null ? pb.anos - semECR.anos : 0;
+      $('rPaybackObs').innerHTML = `Retorno em <b>${anosTxt(pb.anos)}</b>, com reajuste de ${n1(num0(estado.investimento.reajuste))}% a.a. na tarifa.` +
+        (dif * 12 >= 1 ? ` O ECR alonga o payback em ${anosTxt(dif)}.` : '');
+      $('mPayback').textContent = `${n1(Math.round(pb.anos * 10) / 10)} anos`;
+    }
+    $('rEco25').textContent = brl(pb.economiaTotal);
+    $('rRetorno').textContent = `${n1(Math.round(pb.retornoX * 10) / 10)}×`;
+    $('graficoPayback').innerHTML = graficoPayback(pb);
+    return pb;
+  }
+  // Saldo acumulado ano a ano (investimento negativo no início)
+  function graficoPayback(pb) {
+    const W = 320, H = 120, top = 8, base = 16, n = pb.fluxo.length;
+    const vals = pb.fluxo.map((f) => f.acumulado);
+    const max = Math.max(0, ...vals), min = Math.min(-pb.investimento, ...vals);
+    const esc = (H - top - base) / ((max - min) || 1);
+    const y0 = top + max * esc, bw = W / n;
+    const barras = vals.map((v, i) => {
+      const h = Math.max(1, Math.abs(v) * esc), y = v >= 0 ? y0 - h : y0;
+      return `<rect class="${v >= 0 ? 'pos' : 'neg'}" x="${(i * bw + 1).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"/>`;
+    }).join('');
+    let marca = '';
+    if (pb.anos !== null) {
+      const x = (pb.anos / n) * W;
+      marca = `<line class="marca" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top}" y2="${H - base}"/>` +
+        `<text class="marca-t" x="${Math.min(x + 4, W - 70).toFixed(1)}" y="${top + 9}">payback</text>`;
+    }
+    const rot = [1, 5, 10, 15, 20, 25].filter((a) => a <= n)
+      .map((a) => `<text x="${((a - 0.5) * bw).toFixed(1)}" y="${H - 3}" text-anchor="middle">${a}</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo acumulado do investimento ao longo de ${n} anos">` +
+      `<line class="eixo" x1="0" x2="${W}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}"/>${barras}${marca}${rot}</svg>`;
   }
 
   // Memória de cálculo em texto (copiável)
@@ -328,6 +397,12 @@
       `ECR            = ${kwh(e.compensada)} × ${brl2(u.ecr)} = ${brl(R.ecr)}`,
       `Conta sem solar ${brl(R.faturaSemSolar)} → com solar e ECR ${brl(R.faturaComECR)}`,
       `Economia       = ${brl(R.economiaComECR)} (${pct(r.pctEconomiaComECR)})`,
+      ultimoPb ? '' : null,
+      ultimoPb ? k(`# Payback (reajuste ${n1(num0(estado.investimento.reajuste))}% a.a., perda dos módulos ${n1(num0(estado.investimento.degradacao))}% a.a.)`) : null,
+      ultimoPb ? `Investimento   = ${brl(ultimoPb.investimento)}` : null,
+      ultimoPb ? `Payback simples = ${brl(ultimoPb.investimento)} ÷ ${brl(R.economiaComECR * 12)}/ano = ${n1(Math.round(ultimoPb.simplesAnos * 10) / 10)} anos` : null,
+      ultimoPb ? `Payback c/ reajuste = ${ultimoPb.anos === null ? 'acima de 25 anos' : anosTxt(ultimoPb.anos)}` : null,
+      ultimoPb ? `Economia 25 anos = ${brl(ultimoPb.economiaTotal)}` : null,
     ];
     return L.filter((l) => l !== null).join('\n');
   }
@@ -384,6 +459,8 @@
       `Conta com solar (com ECR): ${brl(R.faturaComECR)}`,
       `ECR estimado: ${brl(R.ecr)}/mês (${brl(R.ecrAno)}/ano)`,
       `Economia: ${brl(R.economiaComECR)}/mês (${pct(r.pctEconomiaComECR)})`,
+      ultimoPb ? `Investimento: ${brl(ultimoPb.investimento)} · payback ${ultimoPb.anos === null ? 'acima de 25 anos' : anosTxt(ultimoPb.anos)}` : null,
+      ultimoPb ? `Economia em 25 anos: ${brl(ultimoPb.economiaTotal)}` : null,
       '',
       `_Estimativa. Fator ECR ${n1(r.unitario.fator * 100)}% (prévia ANEEL), sujeito a alteração._`,
     ].filter((l) => l !== null).join('\n');
