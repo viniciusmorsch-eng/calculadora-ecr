@@ -132,30 +132,79 @@
     };
   }
 
-  // Payback: economia mensal do 1º ano, corrigida pelo reajuste da tarifa e pela perda de geração dos módulos.
-  function payback({ investimento, economiaMes, reajustePct = 0, degradacaoPct = 0, anos = 25 }) {
-    const inv = Math.max(0, +investimento || 0);
-    const eco1 = Math.max(0, (+economiaMes || 0) * 12);
-    const fluxo = [];
-    let acum = -inv, anosPayback = null;
-    for (let n = 1; n <= anos; n++) {
-      const eco = eco1 * Math.pow(1 + reajustePct / 100, n - 1) * Math.pow(1 - degradacaoPct / 100, n - 1);
-      const antes = acum;
-      acum += eco;
-      if (anosPayback === null && acum >= 0 && eco > 0) anosPayback = (n - 1) + (-antes) / eco;
-      fluxo.push({ ano: n, economia: eco, acumulado: acum });
+  // ---------- Financiamento (tabela Price) ----------
+  const pmtPrice = (pv, i, n) => (n <= 0 ? 0 : i > 0 ? pv * i / (1 - Math.pow(1 + i, -n)) : pv / n);
+  // Taxa mensal que faz a parcela informada quitar o saldo (busca binária)
+  function taxaImplicita(saldo, n, carencia, parcela) {
+    if (!(parcela > 0) || !(saldo > 0) || parcela * n < saldo - 0.005) return null;
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 200; k++) {
+      const mid = (lo + hi) / 2;
+      if (pmtPrice(saldo * Math.pow(1 + mid, carencia), mid, n) > parcela) hi = mid; else lo = mid;
     }
-    const total = fluxo.reduce((s, f) => s + f.economia, 0);
+    return (lo + hi) / 2;
+  }
+  // f = { valor, entrada, parcelas, carencia, definir: 'juros' | 'parcela', jurosMes (%), parcela (R$) }
+  function financiamento(f) {
+    const valor = Math.max(0, +f.valor || 0);
+    const entrada = Math.min(valor, Math.max(0, +f.entrada || 0));
+    const saldo = valor - entrada;
+    const n = Math.max(1, Math.round(+f.parcelas || 1));
+    const carencia = Math.max(0, Math.round(+f.carencia || 0));
+    let i, pmt, erro = null;
+    if (f.definir === 'parcela') {
+      pmt = Math.max(0, +f.parcela || 0);
+      i = taxaImplicita(saldo, n, carencia, pmt);
+      if (saldo > 0 && i === null) erro = pmt > 0 ? 'A soma das parcelas não cobre o saldo financiado.' : 'Informe o valor da parcela.';
+    } else {
+      i = Math.max(0, +f.jurosMes || 0) / 100;
+      pmt = pmtPrice(saldo * Math.pow(1 + i, carencia), i, n);
+    }
+    if (saldo <= 0) { pmt = 0; i = i || 0; }
+    const totalPago = entrada + pmt * n;
     return {
-      investimento: inv,
-      simplesAnos: inv > 0 && eco1 > 0 ? inv / eco1 : null,
-      anos: inv > 0 ? anosPayback : null, // null = não se paga no horizonte
-      fluxo, economiaTotal: total, saldo: total - inv,
-      retornoX: inv > 0 ? total / inv : null,
+      valor, entrada, saldo, n, carencia, parcela: pmt, jurosMes: i,
+      jurosAno: i === null ? null : Math.pow(1 + i, 12) - 1,
+      totalPago, juros: totalPago - valor, erro,
     };
   }
 
-  const api = { calcular, dimensionamento, tarifaGD, payback, CUSTO_DISPONIBILIDADE, FIO_B_GDII };
+  // Payback mês a mês. Sem financiamento, paga tudo no mês 0. Com financiamento, entrada no mês 0
+  // e parcelas após a carência. A economia sobe com o reajuste e cai com a perda dos módulos, ano a ano.
+  function payback({ investimento, economiaMes, reajustePct = 0, degradacaoPct = 0, anos = 25, fin = null }) {
+    const inv = Math.max(0, +investimento || 0);
+    const eco1 = Math.max(0, +economiaMes || 0);
+    const meses = anos * 12;
+    const pag0 = fin ? fin.entrada : inv;
+    const parcelaDoMes = (m) => (fin && m > fin.carencia && m <= fin.carencia + fin.n ? fin.parcela : 0);
+    let acum = -pag0, ultimoNeg = acum < 0 ? 0 : null, cruz = null;
+    const fluxo = [];
+    let ecoAno = 0, pagAno = 0, ecoTotal = 0, pagTotal = pag0;
+    for (let m = 1; m <= meses; m++) {
+      const y = Math.ceil(m / 12);
+      const eco = eco1 * Math.pow(1 + reajustePct / 100, y - 1) * Math.pow(1 - degradacaoPct / 100, y - 1);
+      const pag = parcelaDoMes(m);
+      const antes = acum;
+      acum += eco - pag;
+      ecoAno += eco; pagAno += pag; ecoTotal += eco; pagTotal += pag;
+      if (acum < 0) { ultimoNeg = m; cruz = null; }
+      else if (antes < 0 && cruz === null) cruz = (m - 1) + (-antes) / (eco - pag); // fração do mês
+      if (m % 12 === 0) { fluxo.push({ ano: y, economia: ecoAno, pagamentos: pagAno, acumulado: acum }); ecoAno = pagAno = 0; }
+    }
+    let mesesPayback;
+    if (ultimoNeg === null) mesesPayback = 0; // nunca fica no negativo
+    else if (ultimoNeg === meses) mesesPayback = null; // não se paga no horizonte
+    else mesesPayback = cruz;
+    return {
+      investimento: inv,
+      simplesAnos: inv > 0 && eco1 > 0 ? inv / (eco1 * 12) : null,
+      anos: inv > 0 && mesesPayback !== null ? mesesPayback / 12 : null,
+      fluxo, economiaTotal: ecoTotal, pagoTotal: pagTotal, saldo: ecoTotal - pagTotal,
+      retornoX: pagTotal > 0 ? ecoTotal / pagTotal : null,
+    };
+  }
+
+  const api = { calcular, dimensionamento, tarifaGD, payback, financiamento, pmtPrice, CUSTO_DISPONIBILIDADE, FIO_B_GDII };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ECR = api;
 })(typeof window !== 'undefined' ? window : globalThis);

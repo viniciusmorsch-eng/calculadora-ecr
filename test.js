@@ -35,3 +35,15 @@ const pb2 = ECR.payback({ investimento: 12000, economiaMes: 200, reajustePct: 6 
 assert.ok(pb2.anos < 5 && pb2.anos > 4.4, 'reajuste encurta o payback ' + pb2.anos);
 assert.strictEqual(ECR.payback({ investimento: 1e9, economiaMes: 10 }).anos, null);
 console.log('payback ok', pb2.anos.toFixed(2));
+// Financiamento Price: 10.000 a 1% a.m. em 12x = 888,49
+const f1 = ECR.financiamento({ valor: 12000, entrada: 2000, parcelas: 12, definir: 'juros', jurosMes: 1 });
+assert.ok(Math.abs(f1.parcela - 888.49) < 0.01, 'pmt ' + f1.parcela);
+const f2 = ECR.financiamento({ valor: 12000, entrada: 2000, parcelas: 12, definir: 'parcela', parcela: 888.49 });
+assert.ok(Math.abs(f2.jurosMes - 0.01) < 1e-5, 'taxa ' + f2.jurosMes);
+assert.ok(ECR.financiamento({ valor: 12000, parcelas: 12, definir: 'parcela', parcela: 500 }).erro);
+// Economia maior que a parcela e sem entrada: positivo desde o 1º mês
+const pf = ECR.payback({ investimento: 12000, economiaMes: 1000, fin: f1 });
+assert.ok(pf.anos > 1 && pf.anos < 1.1, 'entrada paga logo após o financiamento ' + pf.anos);
+const pf0 = ECR.payback({ investimento: 12000, economiaMes: 1200, fin: ECR.financiamento({ valor: 12000, parcelas: 12, jurosMes: 1 }) });
+assert.strictEqual(pf0.anos, 0);
+console.log('financiamento ok');

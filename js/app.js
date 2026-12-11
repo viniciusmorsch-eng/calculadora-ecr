@@ -23,7 +23,7 @@
       baterias: [],
     },
     uso: { simultaneidade: 30, produtividade: 115, eficienciaBateria: 90, ciclosMes: 30, horasDescarga: 4 },
-    investimento: { valor: 0, reajuste: 6, degradacao: 0.5 },
+    investimento: { valor: 0, reajuste: 6, degradacao: 0.5, modo: 'vista', entrada: 0, parcelas: 60, carencia: 0, definir: 'juros', jurosMes: 1.5, parcela: 0 },
     tarifas: {}, // por "grupo-classe"
   };
 
@@ -56,6 +56,7 @@
   // ---------- Formatação ----------
   const brl = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
   const brl2 = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 5 });
+  const brlC = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const kwh = (v) => `${Math.round(v || 0).toLocaleString('pt-BR')} kWh`;
   const pct = (v) => `${Math.round((v || 0) * 100)}%`;
   const num0 = (v) => (Number.isFinite(+v) ? +v : 0);
@@ -151,14 +152,19 @@
   ligar('remoto', () => estado.cliente, 'remoto', 'bool');
   ['produtividade', 'eficienciaBateria', 'ciclosMes', 'horasDescarga'].forEach((k) => ligar(k, () => estado.uso, k));
   ligar('investimento', () => estado.investimento, 'valor');
-  ['reajuste', 'degradacao'].forEach((k) => ligar(k, () => estado.investimento, k));
+  ['reajuste', 'degradacao', 'entrada', 'parcelas', 'carencia', 'jurosMes'].forEach((k) => ligar(k, () => estado.investimento, k));
+  ligar('parcelaFixa', () => estado.investimento, 'parcela');
+  $('atalhosParcelas').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    estado.investimento.parcelas = +b.dataset.n; $('parcelas').value = b.dataset.n; atualizar();
+  });
   ['tarifaCheia', 'tarifaSCEE', 'fioB', 'pctFioB', 'fioA', 'pctFioA', 'tfseePD', 'fatorECR', 'tributos'].forEach((k) => ligar(k, tarifasAtuais, k));
   ligar('distribuidora', tarifasAtuais, 'distribuidora', 'txt');
 
   // Alternadores e cartões (radios): grupo, classe, ligação e modalidade
   document.querySelectorAll('input[type=radio][name]').forEach((r) => r.addEventListener('change', () => {
     if (!r.checked) return;
-    estado.cliente[r.name] = r.value;
+    (r.name === 'modo' || r.name === 'definir' ? estado.investimento : estado.cliente)[r.name] = r.value;
     if (r.name === 'grupo' || r.name === 'classe') preencher();
     atualizar();
   }));
@@ -198,6 +204,13 @@
     $('investimento').value = estado.investimento.valor || '';
     $('reajuste').value = estado.investimento.reajuste;
     $('degradacao').value = estado.investimento.degradacao;
+    const iv = estado.investimento;
+    $('entrada').value = iv.entrada || '';
+    $('parcelas').value = iv.parcelas;
+    $('carencia').value = iv.carencia;
+    $('jurosMes').value = iv.jurosMes;
+    $('parcelaFixa').value = iv.parcela || '';
+    marcar('modo', iv.modo); marcar('definir', iv.definir);
     const t = tarifasAtuais();
     CAMPOS_TARIFA.forEach((k) => { if ($(k)) $(k).value = t[k]; });
     Object.keys(LISTAS).forEach(desenharLista);
@@ -320,43 +333,102 @@
     const total = Math.round(a * 12), y = Math.floor(total / 12), m = total % 12;
     return [y ? `${y} ${y === 1 ? 'ano' : 'anos'}` : '', m ? `${m} ${m === 1 ? 'mês' : 'meses'}` : ''].filter(Boolean).join(' e ') || 'menos de 1 mês';
   };
-  function calcPayback(economiaMes) {
+  const financiado = () => estado.investimento.modo === 'financiado';
+  let ultimoFin = null;
+  function calcFin() {
     const i = estado.investimento;
-    return ECR.payback({ investimento: i.valor, economiaMes, reajustePct: num0(i.reajuste), degradacaoPct: num0(i.degradacao) });
+    return ECR.financiamento({ valor: i.valor, entrada: i.entrada, parcelas: i.parcelas, carencia: i.carencia, definir: i.definir, jurosMes: i.jurosMes, parcela: i.parcela });
   }
+  function calcPayback(economiaMes, fin) {
+    const i = estado.investimento;
+    return ECR.payback({ investimento: i.valor, economiaMes, reajustePct: num0(i.reajuste), degradacaoPct: num0(i.degradacao), fin: fin || null });
+  }
+  const pctTxt = (v, casas = 2) => `${(v * 100).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })}%`;
+  const anosCurto = (a) => n1(Math.round(a * 10) / 10);
+
+  // Painel do financiamento: saldo, taxa equivalente e resumo
+  function mostrarFin() {
+    const iv = estado.investimento;
+    const fin = financiado();
+    $('blocoFin').hidden = !fin;
+    document.querySelectorAll('.so-juros').forEach((el) => (el.hidden = iv.definir !== 'juros'));
+    document.querySelectorAll('.so-parcela').forEach((el) => (el.hidden = iv.definir !== 'parcela'));
+    document.querySelectorAll('#atalhosParcelas button').forEach((b) => b.classList.toggle('ativo', +b.dataset.n === Math.round(num0(iv.parcelas))));
+    if (!fin) return null;
+    const f = calcFin();
+    $('saldoFin').textContent = brl(f.saldo);
+    $('entradaPct').textContent = f.valor > 0 ? `${pct(f.entrada / f.valor)} do total` : '';
+    $('jurosAno').textContent = iv.definir === 'juros' && f.jurosAno !== null ? `equivale a ${pctTxt(f.jurosAno)} a.a.` : '';
+    const box = (k, v) => `<div><span class="k">${k}</span><span class="v">${v}</span></div>`;
+    if (!(f.valor > 0)) { $('finResumo').innerHTML = ''; return null; }
+    if (f.erro) { $('finResumo').innerHTML = `<div class="erro">${f.erro}</div>`; return null; }
+    $('finResumo').innerHTML =
+      box(iv.definir === 'parcela' ? 'Juros implícitos' : 'Parcela fixa', iv.definir === 'parcela'
+        ? `${pctTxt(f.jurosMes)} a.m.` : `${f.n}× ${brlC(f.parcela)}`) +
+      box('Total pago', brl(f.totalPago)) +
+      box('Juros no período', brl(Math.max(0, f.juros)));
+    return f;
+  }
+
   function mostrarPayback(r) {
-    const tem = num0(estado.investimento.valor) > 0;
-    const pb = tem ? calcPayback(r.reais.economiaComECR) : null;
-    $('graficoPayback').hidden = $('pbStats').hidden = !tem;
-    $('mPaybackBox').hidden = !(tem && pb.anos !== null);
+    const iv = estado.investimento;
+    const tem = num0(iv.valor) > 0;
+    ultimoFin = mostrarFin();
+    const fin = financiado() ? ultimoFin : null;
+    const finInvalido = financiado() && !ultimoFin;
+    const pb = tem && !finInvalido ? calcPayback(r.reais.economiaComECR, fin) : null;
+    $('graficoPayback').hidden = $('pbStats').hidden = !pb;
+    $('pbFin').hidden = !(pb && fin);
+    $('mPaybackBox').hidden = !(pb && pb.anos !== null);
+    $('pbModo').textContent = !tem ? '' : fin ? `Financiado em ${fin.n}x${fin.entrada ? ` com entrada de ${brl(fin.entrada)}` : ', sem entrada'}` : 'Pagamento à vista';
     const big = $('rPayback');
-    if (!tem) {
-      big.textContent = '—'; big.className = 'pb-big';
-      $('rPaybackObs').textContent = 'Informe o investimento total para calcular o retorno.';
+    if (!pb) {
+      big.textContent = '—'; big.className = 'pb-big vazio';
+      $('rPaybackObs').textContent = !tem ? 'Informe o investimento total para calcular o retorno.' : 'Complete os dados do financiamento.';
       return null;
     }
+    if (fin) {
+      const saldoMes = r.reais.economiaComECR - fin.parcela;
+      $('rParcela').textContent = brlC(fin.parcela);
+      $('rParcelaN').textContent = `${fin.n}x${fin.carencia ? ` · 1ª após ${fin.carencia} ${fin.carencia === 1 ? 'mês' : 'meses'}` : ''}`;
+      $('rSaldoMes').textContent = `${saldoMes >= 0 ? '+' : '−'}${brl(Math.abs(saldoMes))}/mês`;
+      $('rSaldoMes').className = 'v ' + (saldoMes >= 0 ? 'pos' : 'neg');
+      $('rSaldoMesObs').textContent = saldoMes >= 0 ? 'a economia paga a parcela e sobra' : `a economia cobre ${pct(r.reais.economiaComECR / fin.parcela)} da parcela`;
+    }
+    const obs = [];
     if (pb.anos === null) {
       big.innerHTML = '&gt; 25<small>anos</small>'; big.className = 'pb-big ruim';
-      $('rPaybackObs').textContent = 'A economia não cobre o investimento em 25 anos.';
+      obs.push('A economia não cobre o investimento em 25 anos.');
+    } else if (pb.anos === 0) {
+      big.innerHTML = 'Imediato'; big.className = 'pb-big';
+      obs.push('Sem entrada e com a economia maior que a parcela, o cliente fica no positivo desde o primeiro mês.');
     } else {
-      big.innerHTML = `${n1(Math.round(pb.anos * 10) / 10)}<small>anos</small>`;
+      big.innerHTML = `${anosCurto(pb.anos)}<small>anos</small>`;
       big.className = 'pb-big' + (pb.anos > 8 ? ' ruim' : '');
-      const semECR = calcPayback(r.reais.economiaSemECR);
-      const dif = semECR.anos !== null ? pb.anos - semECR.anos : 0;
-      $('rPaybackObs').innerHTML = `Retorno em <b>${anosTxt(pb.anos)}</b>, com reajuste de ${n1(num0(estado.investimento.reajuste))}% a.a. na tarifa.` +
-        (dif * 12 >= 1 ? ` O ECR alonga o payback em ${anosTxt(dif)}.` : '');
-      $('mPayback').textContent = `${n1(Math.round(pb.anos * 10) / 10)} anos`;
+      obs.push(`Retorno em <b>${anosTxt(pb.anos)}</b>, com reajuste de ${n1(num0(iv.reajuste))}% a.a. na tarifa.`);
+      if (fin) {
+        const vista = calcPayback(r.reais.economiaComECR, null);
+        if (vista.anos !== null) obs.push(`À vista seria ${anosTxt(vista.anos)}.`);
+      } else {
+        const semECR = calcPayback(r.reais.economiaSemECR, null);
+        const dif = semECR.anos !== null ? pb.anos - semECR.anos : 0;
+        if (dif * 12 >= 1) obs.push(`O ECR alonga o payback em ${anosTxt(dif)}.`);
+      }
     }
+    $('rPaybackObs').innerHTML = obs.join(' ');
+    $('mPayback').textContent = pb.anos === null ? '> 25 anos' : pb.anos === 0 ? 'Imediato' : `${anosCurto(pb.anos)} anos`;
     $('rEco25').textContent = brl(pb.economiaTotal);
-    $('rRetorno').textContent = `${n1(Math.round(pb.retornoX * 10) / 10)}×`;
-    $('graficoPayback').innerHTML = graficoPayback(pb);
+    $('rRetorno').textContent = brl(pb.saldo);
+    $('rRetorno').className = 'v ' + (pb.saldo >= 0 ? 'pos' : 'neg');
+    $('rRetornoX').textContent = `economia ÷ total pago = ${n1(Math.round(pb.retornoX * 10) / 10)}×`;
+    $('graficoPayback').innerHTML = graficoPayback(pb, fin);
     return pb;
   }
   // Saldo acumulado ano a ano (investimento negativo no início)
-  function graficoPayback(pb) {
+  function graficoPayback(pb, fin) {
     const W = 320, H = 120, top = 8, base = 16, n = pb.fluxo.length;
     const vals = pb.fluxo.map((f) => f.acumulado);
-    const max = Math.max(0, ...vals), min = Math.min(-pb.investimento, ...vals);
+    const max = Math.max(0, ...vals), min = Math.min(fin ? -fin.entrada : -pb.investimento, ...vals);
     const esc = (H - top - base) / ((max - min) || 1);
     const y0 = top + max * esc, bw = W / n;
     const barras = vals.map((v, i) => {
@@ -400,9 +472,14 @@
       ultimoPb ? '' : null,
       ultimoPb ? k(`# Payback (reajuste ${n1(num0(estado.investimento.reajuste))}% a.a., perda dos módulos ${n1(num0(estado.investimento.degradacao))}% a.a.)`) : null,
       ultimoPb ? `Investimento   = ${brl(ultimoPb.investimento)}` : null,
-      ultimoPb ? `Payback simples = ${brl(ultimoPb.investimento)} ÷ ${brl(R.economiaComECR * 12)}/ano = ${n1(Math.round(ultimoPb.simplesAnos * 10) / 10)} anos` : null,
-      ultimoPb ? `Payback c/ reajuste = ${ultimoPb.anos === null ? 'acima de 25 anos' : anosTxt(ultimoPb.anos)}` : null,
-      ultimoPb ? `Economia 25 anos = ${brl(ultimoPb.economiaTotal)}` : null,
+      ...(ultimoPb && financiado() && ultimoFin ? [
+        `Entrada        = ${brl(ultimoFin.entrada)} · saldo financiado ${brl(ultimoFin.saldo)}`,
+        `Parcela (Price) = ${ultimoFin.n}× ${brlC(ultimoFin.parcela)} a ${pctTxt(ultimoFin.jurosMes)} a.m.${ultimoFin.carencia ? `, carência ${ultimoFin.carencia} meses` : ''}`,
+        `Total pago     = ${brl(ultimoFin.totalPago)} (juros ${brl(Math.max(0, ultimoFin.juros))})`,
+        `Economia − parcela = ${brl(R.economiaComECR - ultimoFin.parcela)}/mês no 1º ano`,
+      ] : ultimoPb ? [`Payback simples = ${brl(ultimoPb.investimento)} ÷ ${brl(R.economiaComECR * 12)}/ano = ${anosCurto(ultimoPb.simplesAnos)} anos`] : []),
+      ultimoPb ? `Payback        = ${ultimoPb.anos === null ? 'acima de 25 anos' : ultimoPb.anos === 0 ? 'imediato' : anosTxt(ultimoPb.anos)} (com reajuste)` : null,
+      ultimoPb ? `Economia 25 anos = ${brl(ultimoPb.economiaTotal)} · ganho líquido ${brl(ultimoPb.saldo)}` : null,
     ];
     return L.filter((l) => l !== null).join('\n');
   }
@@ -459,7 +536,8 @@
       `Conta com solar (com ECR): ${brl(R.faturaComECR)}`,
       `ECR estimado: ${brl(R.ecr)}/mês (${brl(R.ecrAno)}/ano)`,
       `Economia: ${brl(R.economiaComECR)}/mês (${pct(r.pctEconomiaComECR)})`,
-      ultimoPb ? `Investimento: ${brl(ultimoPb.investimento)} · payback ${ultimoPb.anos === null ? 'acima de 25 anos' : anosTxt(ultimoPb.anos)}` : null,
+      ultimoPb ? `Investimento: ${brl(ultimoPb.investimento)}${financiado() && ultimoFin ? ` (entrada ${brl(ultimoFin.entrada)} + ${ultimoFin.n}× ${brlC(ultimoFin.parcela)})` : ' à vista'}` : null,
+      ultimoPb ? `Payback: ${ultimoPb.anos === null ? 'acima de 25 anos' : ultimoPb.anos === 0 ? 'imediato' : anosTxt(ultimoPb.anos)}` : null,
       ultimoPb ? `Economia em 25 anos: ${brl(ultimoPb.economiaTotal)}` : null,
       '',
       `_Estimativa. Fator ECR ${n1(r.unitario.fator * 100)}% (prévia ANEEL), sujeito a alteração._`,

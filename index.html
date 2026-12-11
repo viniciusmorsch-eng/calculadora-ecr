@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icone-solturi.jpg" type="image/jpeg">
   <link rel="apple-touch-icon" href="icons/icone-solturi.jpg">
-  <link rel="stylesheet" href="css/style.css?v=11">
+  <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 <div class="wrap">
@@ -185,22 +185,80 @@
     <section class="panel area-invest" aria-labelledby="h-invest">
       <div class="panel-head">
         <h2 id="h-invest">Investimento e payback</h2>
-        <p>Valor total da proposta: equipamentos, baterias e instalação.</p>
+        <p>Valor da proposta e forma de pagamento do cliente.</p>
       </div>
       <div class="field">
-        <label class="label" for="investimento">Investimento total <small>valor da proposta</small></label>
+        <label class="label" for="investimento">Investimento total <small>equipamentos, baterias e instalação</small></label>
         <div class="num"><span class="unit pre">R$</span><input id="investimento" type="number" inputmode="decimal" min="0" step="100" placeholder="0"></div>
       </div>
-      <div class="grid2">
-        <div class="field">
-          <label class="label" for="reajuste">Reajuste da tarifa <small>média por ano</small></label>
-          <div class="num small"><input id="reajuste" type="number" inputmode="decimal" min="0" max="30" step="0.5"><span class="unit">% a.a.</span></div>
+
+      <fieldset class="field">
+        <legend class="label">Forma de pagamento</legend>
+        <div class="seg seg2">
+          <input type="radio" name="modo" id="modo-vista" value="vista"><label for="modo-vista">À vista</label>
+          <input type="radio" name="modo" id="modo-fin" value="financiado"><label for="modo-fin">Financiado</label>
         </div>
-        <div class="field">
-          <label class="label" for="degradacao">Perda dos módulos <small>por ano</small></label>
-          <div class="num small"><input id="degradacao" type="number" inputmode="decimal" min="0" max="5" step="0.1"><span class="unit">% a.a.</span></div>
+      </fieldset>
+
+      <div class="fin" id="blocoFin" hidden>
+        <div class="grid2 fixo">
+          <div class="field">
+            <label class="label" for="entrada">Entrada <small id="entradaPct"></small></label>
+            <div class="num small"><span class="unit pre">R$</span><input id="entrada" type="number" inputmode="decimal" min="0" step="100" placeholder="0"></div>
+          </div>
+          <div class="field">
+            <span class="label">Saldo financiado</span>
+            <p class="valor-calc" id="saldoFin">R$ 0</p>
+          </div>
         </div>
+        <div class="grid2 fixo">
+          <div class="field">
+            <label class="label" for="parcelas">Número de parcelas</label>
+            <div class="num small"><input id="parcelas" type="number" inputmode="numeric" min="1" max="240" step="1"><span class="unit">vezes</span></div>
+          </div>
+          <div class="field">
+            <label class="label" for="carencia">Carência <small>meses até a 1ª parcela</small></label>
+            <div class="num small"><input id="carencia" type="number" inputmode="numeric" min="0" max="12" step="1"><span class="unit">meses</span></div>
+          </div>
+        </div>
+        <div class="atalhos" id="atalhosParcelas">
+          <button type="button" data-n="12">12x</button><button type="button" data-n="24">24x</button><button type="button" data-n="36">36x</button>
+          <button type="button" data-n="48">48x</button><button type="button" data-n="60">60x</button><button type="button" data-n="72">72x</button>
+          <button type="button" data-n="84">84x</button><button type="button" data-n="96">96x</button><button type="button" data-n="120">120x</button>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label">Calcular a partir de</legend>
+          <div class="seg seg2">
+            <input type="radio" name="definir" id="def-juros" value="juros"><label for="def-juros">Taxa de juros</label>
+            <input type="radio" name="definir" id="def-parcela" value="parcela"><label for="def-parcela">Valor da parcela</label>
+          </div>
+        </fieldset>
+        <div class="field so-juros">
+          <label class="label" for="jurosMes">Taxa de juros <small id="jurosAno"></small></label>
+          <div class="num small"><input id="jurosMes" type="number" inputmode="decimal" min="0" max="10" step="0.01"><span class="unit">% a.m.</span></div>
+        </div>
+        <div class="field so-parcela">
+          <label class="label" for="parcelaFixa">Valor da parcela fixa <small>da simulação do banco</small></label>
+          <div class="num small"><span class="unit pre">R$</span><input id="parcelaFixa" type="number" inputmode="decimal" min="0" step="10"></div>
+        </div>
+
+        <div class="fin-resumo" id="finResumo"></div>
       </div>
+
+      <details class="mais">
+        <summary>Premissas do payback</summary>
+        <div class="grid2">
+          <div class="field">
+            <label class="label" for="reajuste">Reajuste da tarifa <small>média por ano</small></label>
+            <div class="num small"><input id="reajuste" type="number" inputmode="decimal" min="0" max="30" step="0.5"><span class="unit">% a.a.</span></div>
+          </div>
+          <div class="field">
+            <label class="label" for="degradacao">Perda dos módulos <small>por ano</small></label>
+            <div class="num small"><input id="degradacao" type="number" inputmode="decimal" min="0" max="5" step="0.1"><span class="unit">% a.a.</span></div>
+          </div>
+        </div>
+      </details>
     </section>
 
     <!-- ============ RESULTADO ============ -->
@@ -217,14 +275,18 @@
       </div>
       <div class="report-card" id="cardPayback">
         <div class="pb-head">
-          <h2>Payback</h2>
+          <div><h2>Payback</h2><p class="hint" id="pbModo"></p></div>
           <p class="pb-big" id="rPayback">—</p>
         </div>
         <p class="hint" id="rPaybackObs">Informe o investimento total para calcular o retorno.</p>
+        <div class="stats pb-stats" id="pbFin" hidden>
+          <div class="stat"><span class="k">Parcela</span><span class="v" id="rParcela">R$ 0</span><span class="k" id="rParcelaN"></span></div>
+          <div class="stat"><span class="k">Economia − parcela</span><span class="v" id="rSaldoMes">R$ 0</span><span class="k" id="rSaldoMesObs"></span></div>
+        </div>
         <div class="pb-grafico" id="graficoPayback" hidden></div>
         <div class="stats pb-stats" id="pbStats" hidden>
           <div class="stat"><span class="k">Economia em 25 anos</span><span class="v" id="rEco25">R$ 0</span></div>
-          <div class="stat"><span class="k">Retorno sobre o investimento</span><span class="v" id="rRetorno">0×</span></div>
+          <div class="stat"><span class="k">Ganho líquido</span><span class="v" id="rRetorno">R$ 0</span><span class="k" id="rRetornoX"></span></div>
         </div>
       </div>
       <div class="report-card">
@@ -356,8 +418,8 @@
   </div>
 </template>
 
-<script src="js/catalogo.js?v=11"></script>
-<script src="js/calc.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/catalogo.js?v=12"></script>
+<script src="js/calc.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>
