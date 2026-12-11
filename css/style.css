@@ -167,3 +167,28 @@ tr.forte td { font-weight: 600; background: var(--hl); }
 .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--btn); color: var(--btn-ink); padding: 8px 14px; border-radius: 7px; font-size: 14px; font-weight: 600; transition: transform .2s, opacity .2s; z-index: 60; }
 .toast.on { transform: translate(-50%, 0); opacity: 1; }
 .note.warn b { cursor: pointer; text-decoration: underline; }
+
+/* Logo Solturi (versão azul no tema claro, branca no escuro) */
+.logo { height: 38px; width: auto; display: block; flex: 0 0 auto; }
+.logo-escuro { display: none; }
+:root[data-theme="dark"] .logo-claro { display: none; }
+:root[data-theme="dark"] .logo-escuro { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-claro { display: none; }
+  :root:not([data-theme="light"]) .logo-escuro { display: block; }
+}
+.brand-div { width: 1px; align-self: stretch; background: var(--line); margin: 2px 2px; }
+@media (max-width: 900px) {
+  .logo { height: 30px; }
+  .brand h1 { font-size: 19px; }
+}
+@media (max-width: 380px) {
+  .brand-div, .brand h1 { display: none; }
+}
+.btn.compartilhar { display: inline-flex; align-items: center; gap: 6px; height: 30px; }
+@media (max-width: 900px) {
+  .top { flex-wrap: nowrap; }
+  .btn.compartilhar .rot { display: none; }
+  .btn.compartilhar { width: 32px; justify-content: center; padding: 0; }
+  .brand { gap: 10px; }
+}

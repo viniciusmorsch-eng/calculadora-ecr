@@ -12,12 +12,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <header class="top">
     <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--ink)"/><path d="M16 5l2.6 3.4 4.2-.6.6 4.2L26.8 14.6 24 16l2.8 1.4-3.4 2.6-.6 4.2-4.2-.6L16 27l-2.6-3.4-4.2.6-.6-4.2L5.2 17.4 8 16l-2.8-1.4L8.6 12l.6-4.2 4.2.6z" fill="var(--accent)"/><path d="M16 11l5 5-5 5-5-5z" fill="var(--ink)"/></svg>
+      <img class="logo logo-claro" src="img/logo-solturi.png" alt="Solturi Energia Solar" width="120" height="38">
+      <img class="logo logo-escuro" src="img/logo-solturi-branco.png" alt="Solturi Energia Solar" width="120" height="38">
+      <span class="brand-div" aria-hidden="true"></span>
       <div>
         <h1>Calculadora ECR</h1>
         <p>Encargo de Complemento de Recursos na fatura do cliente</p>
@@ -26,7 +28,7 @@
     <div class="top-acoes">
       <div class="status" id="statusPill"><i></i><span>GD II · Fator 52,4%</span></div>
       <button class="btn ghost sm icone" id="btnTema" type="button" aria-label="Alternar tema claro/escuro"></button>
-      <button class="btn sm" id="btnCompartilhar" type="button">Compartilhar</button>
+      <button class="btn sm compartilhar" id="btnCompartilhar" type="button" aria-label="Compartilhar resumo"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg><span class="rot">Compartilhar</span></button>
     </div>
   </header>
 
@@ -276,7 +278,7 @@
     </div>
   </template>
 
-  <script src="js/calc.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/calc.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>
