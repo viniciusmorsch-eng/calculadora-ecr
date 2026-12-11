@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <header class="top">
@@ -49,6 +49,14 @@
 
         <!-- Cliente -->
         <div class="tabpanel" role="tabpanel" data-panel="cliente">
+          <div class="grid2">
+            <label class="f">Nome do cliente
+              <input id="nome" type="text" autocomplete="off" placeholder="ex.: Helton Petry">
+            </label>
+            <label class="f">Cidade
+              <input id="cidade" type="text" autocomplete="off" placeholder="ex.: Jaraguá do Sul/SC">
+            </label>
+          </div>
           <label class="f">Grupo
             <div class="seg" data-name="grupo">
               <button type="button" data-v="B">Grupo B</button>
@@ -206,6 +214,7 @@
       <div class="card">
         <div class="res-head">
           <div>
+            <div class="cliente-res" id="rCliente" hidden></div>
             <div class="eyebrow">ECR estimado</div>
             <div class="big mono" id="rEcr">R$ 0</div>
             <div class="sub-line" id="rEcrAno">R$ 0 por ano</div>
@@ -278,7 +287,7 @@
     </div>
   </template>
 
-  <script src="js/calc.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/calc.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>
