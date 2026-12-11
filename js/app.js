@@ -49,6 +49,7 @@
   const brl2 = (v) => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 5 });
   const kwh = (v) => `${Math.round(v || 0).toLocaleString('pt-BR')} kWh`;
   const pct = (v) => `${Math.round((v || 0) * 100)}%`;
+  const num0 = (v) => (Number.isFinite(+v) ? +v : 0);
   const n1 = (v) => (v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
   // ---------- Listas de equipamentos ----------
@@ -68,7 +69,7 @@
         inp.value = item[inp.dataset.k];
         inp.addEventListener('input', () => { item[inp.dataset.k] = parseFloat(inp.value) || 0; atualizar(); });
       });
-      node.querySelector('.btn-rem').addEventListener('click', () => {
+      node.querySelector('.rem').addEventListener('click', () => {
         estado.sistema[nome].splice(idx, 1);
         desenharLista(nome); atualizar();
       });
@@ -115,7 +116,7 @@
     atualizar();
   });
 
-  document.querySelectorAll('.segmentado').forEach((seg) => {
+  document.querySelectorAll('.seg').forEach((seg) => {
     seg.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       estado.cliente[seg.dataset.name] = b.dataset.v;
@@ -138,7 +139,7 @@
   // ---------- Preencher formulário a partir do estado ----------
   function preencher() {
     const c = estado.cliente;
-    document.querySelectorAll('.segmentado[data-name="grupo"] button').forEach((b) => b.classList.toggle('ativo', b.dataset.v === c.grupo));
+    document.querySelectorAll('.seg[data-name="grupo"] button').forEach((b) => b.classList.toggle('ativo', b.dataset.v === c.grupo));
     $('classe').value = c.classe;
     $('ligacao').value = c.ligacao;
     $('consumo').value = c.consumoKWh;
@@ -163,8 +164,8 @@
     };
   }
 
-  function linhas(tbl, caption, rows) {
-    tbl.innerHTML = `<caption>${caption}</caption>` + rows
+  function linhas(tbl, cab, rows) {
+    tbl.innerHTML = `<thead><tr><th>${cab[0]}</th><th>${cab[1]}</th></tr></thead>` + rows
       .filter(Boolean)
       .map(([a, b, cls]) => `<tr class="${cls || ''}"><td>${a}</td><td>${b}</td></tr>`).join('');
   }
@@ -185,29 +186,50 @@
     ultimo = r;
     const d = r.dimensionamento, e = r.energia, R = r.reais, u = r.unitario;
 
-    // Placar
-    $('rEcr').textContent = `${brl(R.ecr)}/mês`;
-    $('rEcrAno').textContent = u.aplicaECR ? `${brl(R.ecrAno)} por ano` : 'Não se aplica (GD I)';
+    // Resultado principal
+    const nomes = { GD1: 'GD I', GD2: 'GD II', GD3: 'GD III' };
+    $('rEcr').innerHTML = `${brl(R.ecr)}<span class="sub-line"> /mês</span>`;
+    $('rEcrAno').textContent = u.aplicaECR ? `${brl(R.ecrAno)} por ano · ${kwh(e.compensada)} compensados/mês` : 'GD I em distribuidora com mercado ≥ 700 GWh/ano não paga ECR';
     $('rEconomia').textContent = `${brl(R.economiaComECR)}/mês`;
-    $('rEconomiaPct').textContent = `${pct(r.pctEconomiaComECR)} da conta (sem ECR: ${pct(r.pctEconomiaSemECR)})`;
+    $('rEconomiaPct').textContent = `${pct(r.pctEconomiaComECR)} da conta · sem ECR ${pct(r.pctEconomiaSemECR)}`;
+    $('rConta').textContent = `${brl(R.faturaComECR)}/mês`;
+    $('rContaSem').textContent = `sem solar: ${brl(R.faturaSemSolar)}`;
+    $('mEcr').textContent = brl(R.ecr);
+    $('mEconomia').textContent = brl(R.economiaComECR);
+
+    const pill = $('pillECR');
+    const pesoECR = R.faturaSemSolar > 0 ? R.ecr / R.faturaSemSolar : 0;
+    pill.className = 'pill big ' + (!u.aplicaECR ? 'good' : pesoECR > 0.15 ? 'serious' : pesoECR > 0.05 ? 'warn' : 'good');
+    pill.lastElementChild.textContent = !u.aplicaECR ? 'Isento de ECR' : `${pct(pesoECR)} da conta original`;
+
+    const st = $('statusPill');
+    st.className = 'status ' + (t.exemplo ? 'demo' : 'on');
+    st.lastElementChild.textContent = `${nomes[c.modalidade]} · Fator ${n1(num0(t.fatorECR))}% · ${t.exemplo ? 'tarifa de exemplo' : (t.distribuidora || 'tarifa própria')}`;
 
     // Resumo do sistema
-    const chips = [
+    const tags = [
       `${n1(d.kWp)} kWp`, `${d.nModulos} módulos`, `${n1(d.kWca)} kW inversor`,
       d.bateriaKWh ? `${n1(d.bateriaKWh)} kWh / ${n1(d.bateriaKW)} kW bateria` : null,
       `~${kwh(e.geracao)}/mês`, `cobre ${pct(e.cobertura)} do consumo`,
-    ].filter(Boolean).map((s) => `<span class="chip">${s}</span>`);
+    ].filter(Boolean).map((x) => `<span class="pill">${x}</span>`);
     if (d.kWca && (d.razaoCCCA > 1.35 || d.razaoCCCA < 0.8)) {
-      chips.push(`<span class="chip alerta">Razão CC/CA ${n1(d.razaoCCCA)}: confira o dimensionamento</span>`);
+      tags.push(`<span class="pill warn"><i></i>Razão CC/CA ${n1(d.razaoCCCA)}: confira</span>`);
     }
-    $('resumoSistema').innerHTML = chips.join('');
+    $('resumoSistema').innerHTML = tags.join('');
 
-    // Barra de energia (fração da geração)
+    // Destino da energia gerada
     const G = e.geracao || 1;
-    const segs = $('barraEnergia').children;
-    [e.autoconsumo, e.bateria + e.perdasBateria, e.compensada, e.creditos].forEach((v, i) => { segs[i].style.width = `${(v / G) * 100}%`; });
+    $('distEnergia').innerHTML = [
+      ['Autoconsumo instantâneo', e.autoconsumo, 'var(--s3)', 'sem ECR'],
+      ['Via bateria', e.bateria + e.perdasBateria, 'var(--s1)', 'sem ECR' + (e.perdasBateria > 0.5 ? ` · ${kwh(e.perdasBateria)} de perdas` : '')],
+      ['Compensada na fatura', e.compensada, 'var(--s2)', 'base do ECR'],
+      ['Sobra de créditos', e.creditos, 'var(--pt)', 'banco de créditos (60 meses)'],
+    ].map(([nm, v, cor, obs]) => `<div class="rk" style="--c:${cor}"><span class="sw"></span><span class="nm">${nm}</span>` +
+      `<span class="tr"><i style="width:${Math.min(100, (v / G) * 100)}%"></i></span><span class="pc">${pct(v / G)}</span>` +
+      `<span class="mt">${kwh(v)}/mês · ${obs}</span></div>`).join('');
 
-    linhas($('tabelaEnergia'), 'Energia', [
+    linhas($('tabelaEnergia'), ['Energia', 'kWh/mês'], [
+      ['Consumo', kwh(e.consumo)],
       ['Geração estimada', kwh(e.geracao)],
       ['Autoconsumo instantâneo', kwh(e.autoconsumo)],
       d.bateriaKWh ? ['Fornecida pela bateria', kwh(e.bateria)] : null,
@@ -217,7 +239,7 @@
       e.minimo ? ['Mínimo faturável (disponibilidade)', kwh(e.minimo)] : null,
     ]);
 
-    linhas($('tabelaReais'), 'Fatura mensal estimada', [
+    linhas($('tabelaReais'), ['Fatura', 'R$/mês'], [
       ['Conta sem solar', brl(R.faturaSemSolar)],
       ['Conta com solar, sem ECR', brl(R.faturaSemECR)],
       ['Benefício bruto (CDE)', brl(R.beneficioBruto)],
@@ -259,7 +281,7 @@
       const dif = r.reais.ecr - mais.reais.ecr;
       if (dif > 1) msgs.push(`Deslocar consumo para o dia (simultaneidade ${s}% → ${s + 20}%) reduz o ECR em <b>${brl(dif)}/mês</b>.`);
     }
-    box.innerHTML = msgs.map((m) => `<p style="margin:4px 0">${m}</p>`).join('');
+    box.innerHTML = msgs.map((m) => `<p>${m}</p>`).join('');
   }
 
   // ---------- Compartilhar resumo ----------
@@ -296,26 +318,42 @@
     clearTimeout(tTimer); tTimer = setTimeout(() => t.classList.remove('on'), 2000);
   }
 
-  // ---------- Tema claro/escuro ----------
+  // ---------- Tema claro/escuro (segue o sistema até o usuário escolher) ----------
   const CHAVE_TEMA = 'calc-ecr-tema';
-  const ICONE_LUA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-  const ICONE_SOL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-  function aplicarTema(tema) {
-    document.documentElement.dataset.tema = tema;
-    $('btnTema').innerHTML = tema === 'escuro' ? ICONE_SOL : ICONE_LUA;
-    $('btnTema').setAttribute('aria-label', tema === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro');
+  const ICONE_LUA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ICONE_SOL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const sistemaEscuro = () => matchMedia('(prefers-color-scheme: dark)').matches;
+  let tema = null;
+  try { tema = localStorage.getItem(CHAVE_TEMA); } catch (_) {}
+  if (tema !== 'dark' && tema !== 'light') tema = null;
+  function aplicarTema() {
+    if (tema) document.documentElement.dataset.theme = tema; else delete document.documentElement.dataset.theme;
+    const escuro = tema ? tema === 'dark' : sistemaEscuro();
+    $('btnTema').innerHTML = escuro ? ICONE_SOL : ICONE_LUA;
+    $('btnTema').setAttribute('aria-label', escuro ? 'Usar tema claro' : 'Usar tema escuro');
   }
-  let tema = localStorage.getItem(CHAVE_TEMA) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
-  aplicarTema(tema);
+  aplicarTema();
   $('btnTema').addEventListener('click', () => {
-    tema = tema === 'escuro' ? 'claro' : 'escuro';
+    const escuro = tema ? tema === 'dark' : sistemaEscuro();
+    tema = escuro ? 'light' : 'dark';
     try { localStorage.setItem(CHAVE_TEMA, tema); } catch (_) {}
-    aplicarTema(tema);
+    aplicarTema();
   });
 
-  // Topo compacto ao rolar
-  const topo = document.querySelector('.topo');
-  addEventListener('scroll', () => topo.classList.toggle('compacto', scrollY > 60), { passive: true });
+  // ---------- Abas ----------
+  const abas = document.querySelectorAll('.tabs [data-tab]');
+  function abrirAba(nome) {
+    abas.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === nome)));
+    document.querySelectorAll('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== nome));
+  }
+  abas.forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.tab)));
+  document.querySelector('#avisoTarifa b').addEventListener('click', () => abrirAba('tarifas'));
+
+  // Barra fixa do celular some quando o resultado está na tela
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([en]) => $('barraMovel').classList.toggle('oculta', en.isIntersecting), { threshold: 0.15 })
+      .observe($('resultado'));
+  }
 
   // ---------- Início ----------
   slider.value = estado.uso.simultaneidade;
