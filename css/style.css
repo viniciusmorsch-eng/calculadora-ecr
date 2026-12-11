@@ -267,3 +267,10 @@ details.sub > summary { font-size: .9rem; font-weight: 600; color: var(--suave);
 /* Ao rolar, o topo encolhe e deixa só o placar */
 .topo.compacto .eyebrow, .topo.compacto h1 { display: none; }
 .topo.compacto .placar { margin-top: 10px; }
+
+/* Em telas largas, alinha o topo com o conteúdo */
+@media (min-width: 800px) {
+  .topo-linha, .topo .eyebrow, .topo h1, .placar { max-width: 732px; margin-left: auto; margin-right: auto; }
+  .topo .eyebrow { margin-top: 12px; }
+  .topo h1 { margin-bottom: 10px; }
+}
