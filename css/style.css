@@ -125,7 +125,7 @@ details.sub > summary { font-size: .9rem; color: var(--suave); cursor: pointer; 
 .botoes { margin-top: 12px; }
 .btn-sec { border: 1px solid var(--borda); background: #fff; border-radius: 10px; padding: 9px 14px; font: inherit; font-size: .9rem; cursor: pointer; }
 
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 120px); background: #222; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem; transition: transform .25s; z-index: 20; }
-.toast.on { transform: translate(-50%, 0); }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 120px); background: #222; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem; transition: transform .25s, opacity .25s; z-index: 20; opacity: 0; pointer-events: none; }
+.toast.on { transform: translate(-50%, 0); opacity: 1; }
 
 [hidden] { display: none !important; }
