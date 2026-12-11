@@ -22,16 +22,23 @@
       inversores: [{ qtd: 1, potenciaKW: 4 }],
       baterias: [],
     },
-    uso: { simultaneidade: 30, produtividade: 115, dodBateria: 90, eficienciaBateria: 90, ciclosMes: 30, horasDescarga: 4 },
+    uso: { simultaneidade: 30, produtividade: 115, eficienciaBateria: 90, ciclosMes: 30, horasDescarga: 4 },
     tarifas: {}, // por "grupo-classe"
   };
 
+  const CATALOGO = window.CATALOGO_BATERIAS || [];
+  const modeloBateria = (id) => CATALOGO.find((m) => m.id === id);
   let estado = carregar();
 
   function carregar() {
     try {
       const s = JSON.parse(localStorage.getItem(CHAVE));
-      if (s && s.cliente) return Object.assign(structuredClone(PADRAO), s);
+      if (s && s.cliente) {
+        const e = Object.assign(structuredClone(PADRAO), s);
+        // Baterias antigas (digitadas à mão) são descartadas: agora só modelos do catálogo
+        e.sistema.baterias = (e.sistema.baterias || []).filter((b) => modeloBateria(b.modelo));
+        return e;
+      }
     } catch (_) { /* estado inválido: usa padrão */ }
     return structuredClone(PADRAO);
   }
@@ -56,7 +63,7 @@
   const LISTAS = {
     modulos: { el: 'listaModulos', tpl: 'tplModulo', novo: { qtd: 1, potenciaW: 585 } },
     inversores: { el: 'listaInversores', tpl: 'tplInversor', novo: { qtd: 1, potenciaKW: 5 } },
-    baterias: { el: 'listaBaterias', tpl: 'tplBateria', novo: { qtd: 1, capacidadeKWh: 5, potenciaKW: 2.5 } },
+    baterias: { el: 'listaBaterias', tpl: 'tplBateria', novo: { qtd: 1, modelo: (CATALOGO[1] || CATALOGO[0] || {}).id } },
   };
 
   function desenharLista(nome) {
@@ -69,6 +76,7 @@
         inp.value = item[inp.dataset.k];
         inp.addEventListener('input', () => { item[inp.dataset.k] = parseFloat(inp.value) || 0; atualizar(); });
       });
+      if (nome === 'baterias') montarBateria(node, item);
       node.querySelector('.rem').addEventListener('click', () => {
         estado.sistema[nome].splice(idx, 1);
         desenharLista(nome); atualizar();
@@ -76,8 +84,43 @@
       box.appendChild(node);
     });
     if (!estado.sistema[nome].length) {
-      box.innerHTML = `<p class="nota">${nome === 'baterias' ? 'Sem baterias.' : 'Nenhum item.'}</p>`;
+      box.innerHTML = `<p class="hint">${nome === 'baterias' ? 'Sem baterias.' : 'Nenhum item.'}</p>`;
     }
+  }
+
+  // Bateria/BESS: só seleção de modelo (do catálogo) e quantidade, nada digitado
+  function montarBateria(node, item) {
+    const selModelo = node.querySelector('.modelo');
+    const selQtd = node.querySelector('.qtd-sel');
+    const grupos = {};
+    CATALOGO.forEach((m) => (grupos[m.tipo] = grupos[m.tipo] || []).push(m));
+    selModelo.innerHTML = Object.entries(grupos).map(([tipo, ms]) =>
+      `<optgroup label="${tipo === 'BESS' ? 'BESS' : 'Baterias'}">` +
+      ms.map((m) => `<option value="${m.id}">${m.nome} · ${n1(m.energiaUtilKWh)} kWh</option>`).join('') + '</optgroup>').join('');
+    const preencherQtd = () => {
+      const m = modeloBateria(item.modelo);
+      item.qtd = Math.min(Math.max(1, item.qtd || 1), m.maxQtd);
+      selQtd.innerHTML = Array.from({ length: m.maxQtd }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+      selQtd.value = item.qtd;
+      node.querySelector('.spec').textContent =
+        `${m.obs}. Total: ${n1(m.energiaUtilKWh * item.qtd)} kWh úteis · ${n1(m.potenciaKW * item.qtd)} kW.`;
+    };
+    selModelo.value = item.modelo;
+    preencherQtd();
+    selModelo.addEventListener('change', () => { item.modelo = selModelo.value; preencherQtd(); atualizar(); });
+    selQtd.addEventListener('change', () => { item.qtd = +selQtd.value; preencherQtd(); atualizar(); });
+  }
+
+  // Converte as baterias escolhidas para o formato do motor de cálculo
+  function bateriasParaCalculo(lista) {
+    return (lista || []).map((b) => {
+      const m = modeloBateria(b.modelo);
+      return m ? { qtd: b.qtd, capacidadeKWh: m.energiaNominalKWh, utilKWh: m.energiaUtilKWh, potenciaKW: m.potenciaKW } : null;
+    }).filter(Boolean);
+  }
+  function descreverBaterias(lista) {
+    return (lista || []).map((b) => { const m = modeloBateria(b.modelo); return m ? `${b.qtd}× ${m.nome}` : null; })
+      .filter(Boolean).join(' + ');
   }
 
   document.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => {
@@ -106,7 +149,7 @@
   ligar('modalidade', () => estado.cliente, 'modalidade', 'txt');
   ligar('gd1Pequena', () => estado.cliente, 'gd1Pequena', 'bool');
   ligar('remoto', () => estado.cliente, 'remoto', 'bool');
-  ['produtividade', 'dodBateria', 'eficienciaBateria', 'ciclosMes', 'horasDescarga'].forEach((k) => ligar(k, () => estado.uso, k));
+  ['produtividade', 'eficienciaBateria', 'ciclosMes', 'horasDescarga'].forEach((k) => ligar(k, () => estado.uso, k));
   ['tarifaCheia', 'tarifaSCEE', 'fioB', 'pctFioB', 'fioA', 'pctFioA', 'tfseePD', 'fatorECR', 'tributos'].forEach((k) => ligar(k, tarifasAtuais, k));
   ligar('distribuidora', tarifasAtuais, 'distribuidora', 'txt');
 
@@ -164,7 +207,10 @@
   function entrada(over = {}) {
     return {
       cliente: estado.cliente,
-      sistema: over.sistema || estado.sistema,
+      sistema: (() => {
+        const sis = over.sistema || estado.sistema;
+        return { ...sis, baterias: bateriasParaCalculo(sis.baterias) };
+      })(),
       uso: { ...estado.uso, ...(over.uso || {}) },
       tarifas: tarifasAtuais(),
     };
@@ -193,7 +239,7 @@
     const d = r.dimensionamento, e = r.energia, R = r.reais, u = r.unitario;
 
     // Resultado principal
-    const local = [c.cidade, c.uf].map((x) => (x || '').trim()).filter(Boolean).join('/');
+    const local = !(c.cidade || '').trim() ? '' : [c.cidade, c.uf].map((x) => (x || '').trim()).filter(Boolean).join('/');
     const idCli = [c.nome, local].map((x) => (x || '').trim()).filter(Boolean).join(' · ');
     $('rCliente').hidden = !idCli;
     $('rCliente').textContent = idCli;
@@ -219,7 +265,7 @@
     // Resumo do sistema
     const tags = [
       `${n1(d.kWp)} kWp`, `${d.nModulos} módulos`, `${n1(d.kWca)} kW inversor`,
-      d.bateriaKWh ? `${n1(d.bateriaKWh)} kWh / ${n1(d.bateriaKW)} kW bateria` : null,
+      d.bateriaKWh ? `${n1(d.bateriaUtilKWh)} kWh úteis / ${n1(d.bateriaKW)} kW armazenamento` : null,
       `~${kwh(e.geracao)}/mês`, `cobre ${pct(e.cobertura)} do consumo`,
     ].filter(Boolean).map((x) => `<span class="pill">${x}</span>`);
     if (d.kWca && (d.razaoCCCA > 1.35 || d.razaoCCCA < 0.8)) {
@@ -280,10 +326,14 @@
       const evita = sem.reais.ecr - r.reais.ecr;
       msgs.push(`As baterias evitam <b>${brl(evita)}/mês</b> de ECR (${brl(evita * 12)} por ano) e aumentam a economia em <b>${brl(r.reais.economiaComECR - sem.reais.economiaComECR)}/mês</b>.`);
     } else {
-      const hip = { qtd: 1, capacidadeKWh: 10, potenciaKW: 5 };
-      const com = ECR.calcular(entrada({ sistema: { ...estado.sistema, baterias: [hip] } }));
-      const evita = r.reais.ecr - com.reais.ecr;
-      if (evita > 1) msgs.push(`Com uma bateria de 10 kWh, o ECR cairia <b>${brl(evita)}/mês</b> (${brl(evita * 12)} por ano).`);
+      // Sugestão: o menor item do catálogo que já mostra ganho relevante
+      const grande = estado.cliente.grupo === 'A' || estado.cliente.consumoKWh > 5000;
+      const sug = grande ? (CATALOGO.find((m) => m.tipo === 'BESS') || CATALOGO[0]) : (modeloBateria('SBW200-CB115') || CATALOGO[0]);
+      if (sug) {
+        const com = ECR.calcular(entrada({ sistema: { ...estado.sistema, baterias: [{ modelo: sug.id, qtd: 1 }] } }));
+        const evita = r.reais.ecr - com.reais.ecr;
+        if (evita > 1) msgs.push(`Com 1× ${sug.nome} (${n1(sug.energiaUtilKWh)} kWh), o ECR cairia <b>${brl(evita)}/mês</b> (${brl(evita * 12)} por ano).`);
+      }
     }
     const s = estado.uso.simultaneidade;
     if (s <= 80) {
@@ -304,7 +354,7 @@
       $('rCliente').textContent || null,
       `Perfil: Grupo ${c.grupo}, ${c.classe}, ${nomes[c.modalidade]}${c.remoto ? ', autoconsumo remoto' : ''}`,
       `Consumo: ${kwh(e.consumo)}/mês`,
-      `Sistema: ${n1(d.kWp)} kWp (${d.nModulos} módulos), inversor ${n1(d.kWca)} kW${d.bateriaKWh ? `, bateria ${n1(d.bateriaKWh)} kWh` : ''}`,
+      `Sistema: ${n1(d.kWp)} kWp (${d.nModulos} módulos), inversor ${n1(d.kWca)} kW${d.bateriaKWh ? `, armazenamento ${descreverBaterias(estado.sistema.baterias)} (${n1(d.bateriaUtilKWh)} kWh úteis)` : ''}`,
       `Geração estimada: ${kwh(e.geracao)}/mês`,
       `Simultaneidade: ${c.remoto ? 0 : estado.uso.simultaneidade}%`,
       '',

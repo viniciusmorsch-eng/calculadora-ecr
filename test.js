@@ -22,3 +22,9 @@ assert.ok(b.reais.ecr < a.reais.ecr, 'bateria deve reduzir ECR');
 const c = ECR.calcular({ ...base, cliente: { ...base.cliente, modalidade: 'GD1', gd1Pequena: false } });
 assert.strictEqual(c.reais.ecr, 0);
 console.log('ok', a.reais.ecr.toFixed(2), b.reais.ecr.toFixed(2), a.energia);
+// Catálogo: utilizável do datasheet é usado direto
+const CAT = require('./js/catalogo.js');
+const cb115 = CAT.find((m) => m.id === 'SBW200-CB115');
+const dd = ECR.dimensionamento({ modulos: [], inversores: [], baterias: [{ qtd: 2, capacidadeKWh: cb115.energiaNominalKWh, utilKWh: cb115.energiaUtilKWh, potenciaKW: cb115.potenciaKW }] });
+assert.ok(Math.abs(dd.bateriaUtilKWh - 22.12) < 0.01);
+console.log('catalogo ok');

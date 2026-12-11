@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
   <header class="top">
@@ -136,9 +136,9 @@
           <div class="lista" id="listaInversores"></div>
           <button type="button" class="btn ghost sm add" data-add="inversores">+ inversor</button>
 
-          <div class="eyebrow">Baterias</div>
+          <div class="eyebrow">Baterias e BESS</div>
           <div class="lista" id="listaBaterias"></div>
-          <button type="button" class="btn ghost sm add" data-add="baterias">+ bateria</button>
+          <button type="button" class="btn ghost sm add" data-add="baterias">+ bateria / BESS</button>
 
           <div class="tags" id="resumoSistema"></div>
         </div>
@@ -160,9 +160,6 @@
           <details>
             <summary>Parâmetros da bateria</summary>
             <div class="inner grid2">
-              <label class="f">Profundidade de descarga
-                <div class="un"><input id="dodBateria" type="number" inputmode="decimal" min="0" max="100"><span>%</span></div>
-              </label>
               <label class="f">Eficiência ida e volta
                 <div class="un"><input id="eficienciaBateria" type="number" inputmode="decimal" min="1" max="100"><span>%</span></div>
               </label>
@@ -310,16 +307,19 @@
     </div>
   </template>
   <template id="tplBateria">
-    <div class="item">
-      <input type="number" inputmode="numeric" min="0" class="qtd" aria-label="Quantidade" data-k="qtd">
-      <span class="x">×</span>
-      <div class="un"><input type="number" inputmode="decimal" min="0" step="0.1" aria-label="Capacidade" data-k="capacidadeKWh"><span>kWh</span></div>
-      <div class="un"><input type="number" inputmode="decimal" min="0" step="0.1" aria-label="Potência" data-k="potenciaKW"><span>kW</span></div>
-      <button type="button" class="btn ghost rem" aria-label="Remover">✕</button>
+    <div class="item-bat">
+      <div class="item">
+        <select class="qtd-sel" aria-label="Quantidade" data-k="qtd"></select>
+        <span class="x">×</span>
+        <select class="modelo" aria-label="Modelo da bateria ou BESS" data-k="modelo"></select>
+        <button type="button" class="btn ghost rem" aria-label="Remover">✕</button>
+      </div>
+      <p class="hint spec"></p>
     </div>
   </template>
 
-  <script src="js/calc.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/catalogo.js?v=9"></script>
+  <script src="js/calc.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

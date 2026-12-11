@@ -194,3 +194,7 @@ tr.forte td { font-weight: 600; background: var(--hl); }
 }
 .cliente-res { font-family: var(--f-display); font-weight: 700; font-size: 18px; margin-bottom: 6px; }
 .cidade-uf { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; }
+.item-bat { display: flex; flex-direction: column; gap: 4px; }
+.item-bat .qtd-sel { width: 72px; flex: none; font-family: var(--f-mono); }
+.item-bat .modelo { flex: 1; min-width: 0; }
+.item-bat .spec { font-size: 12.5px; padding-left: 2px; }

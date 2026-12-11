@@ -26,8 +26,11 @@
     const kWca = sum(sistema.inversores, (i) => num(i.qtd) * num(i.potenciaKW));
     const bateriaKWh = sum(sistema.baterias, (b) => num(b.qtd) * num(b.capacidadeKWh));
     const bateriaKW = sum(sistema.baterias, (b) => num(b.qtd) * num(b.potenciaKW));
+    // Energia utilizável: a do datasheet quando existe; senão, nominal × DoD
+    const bateriaUtilKWh = sum(sistema.baterias, (b) => num(b.qtd) *
+      (b.utilKWh != null ? num(b.utilKWh) : num(b.capacidadeKWh) * (b.dod != null ? num(b.dod) : 0.9)));
     const nModulos = sum(sistema.modulos, (m) => num(m.qtd));
-    return { kWp, kWca, bateriaKWh, bateriaKW, nModulos, razaoCCCA: kWca > 0 ? kWp / kWca : 0 };
+    return { kWp, kWca, bateriaKWh, bateriaUtilKWh, bateriaKW, nModulos, razaoCCCA: kWca > 0 ? kWp / kWca : 0 };
   }
 
   /** Benefício bruto (R$/kWh compensado) e parcela que a GD já paga, por modalidade. */
@@ -63,7 +66,7 @@
 
     // 2) Bateria: carrega com o excedente e descarrega no consumo fora da geração
     const eta = Math.min(1, Math.max(0.01, num(uso.eficienciaBateria) / 100));
-    const util = d.bateriaKWh * (num(uso.dodBateria) / 100);
+    const util = d.bateriaUtilKWh;
     const ciclos = num(uso.ciclosMes);
     const limitePotencia = d.bateriaKW * num(uso.horasDescarga) * ciclos; // kWh/mês pela potência
     let bateria = 0;
