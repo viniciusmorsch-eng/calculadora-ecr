@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ECEFED",
-  "theme_color": "#FAFBFA",
+  "background_color": "#f2f4f7",
+  "theme_color": "#f2f4f7",
   "lang": "pt-BR",
-  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [{ "src": "icons/icone-solturi.jpg", "sizes": "225x225", "type": "image/jpeg", "purpose": "any" }]
 }

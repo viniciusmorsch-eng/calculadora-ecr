@@ -3,323 +3,326 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#FAFBFA" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#161C19" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d121b" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Calculadora de ECR (Encargo de Complemento de Recursos) para propostas de energia solar">
-  <title>Calculadora ECR</title>
-  <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+  <title>Calculadora ECR · Solturi</title>
+  <link rel="preload" href="fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="icon" href="icons/icone-solturi.jpg" type="image/jpeg">
+  <link rel="apple-touch-icon" href="icons/icone-solturi.jpg">
+  <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
+<div class="wrap">
   <header class="top">
-    <div class="brand">
-      <img class="logo logo-claro" src="img/logo-solturi.png" alt="Solturi Energia Solar" width="120" height="38">
-      <img class="logo logo-escuro" src="img/logo-solturi-branco.png" alt="Solturi Energia Solar" width="120" height="38">
-      <span class="brand-div" aria-hidden="true"></span>
-      <div>
-        <h1>Calculadora ECR</h1>
-        <p>Encargo de Complemento de Recursos na fatura do cliente</p>
-      </div>
+    <img class="logo logo-claro" src="img/logo-solturi.png" alt="Solturi Energia Solar" width="150" height="48">
+    <img class="logo logo-escuro" src="img/logo-solturi-branco.png" alt="Solturi Energia Solar" width="150" height="48">
+    <div class="top-text">
+      <p class="eyebrow"><span>Lei 15.269/2025 · REN ANEEL nº 1.176/2026</span><span class="ver" id="verFator">Fator ECR 52,4% · prévia</span></p>
+      <h1>Encargo de Complemento de Recursos na fatura</h1>
     </div>
     <div class="top-acoes">
-      <div class="status" id="statusPill"><i></i><span>GD II · Fator 52,4%</span></div>
-      <button class="btn ghost sm icone" id="btnTema" type="button" aria-label="Alternar tema claro/escuro"></button>
-      <button class="btn sm compartilhar" id="btnCompartilhar" type="button" aria-label="Compartilhar resumo"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg><span class="rot">Compartilhar</span></button>
+      <button class="btn icone" id="btnTema" type="button" aria-label="Alternar tema claro/escuro"></button>
+      <button class="btn-primary sm" id="btnCompartilhar" type="button" aria-label="Compartilhar resumo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+        <span class="rot">Compartilhar</span>
+      </button>
     </div>
+    <p class="lede">Informe o cliente, o sistema e o uso da energia. A calculadora estima quanto do benefício da energia compensada vira ECR e mostra quanto a bateria e o consumo no horário de geração reduzem o encargo.</p>
   </header>
 
-  <div class="work">
-    <!-- ================= ENTRADAS ================= -->
-    <section class="panel" aria-label="Dados da simulação">
-      <div class="note warn" id="avisoTarifa" hidden>
-        Tarifas de exemplo. Confira os valores da distribuidora do cliente na aba <b>Tarifas</b>.
+  <div class="main">
+    <!-- ============ CLIENTE ============ -->
+    <section class="panel area-calc" aria-labelledby="h-cliente">
+      <div class="panel-head">
+        <h2 id="h-cliente">Cliente</h2>
+        <p>Identificação, enquadramento e consumo da unidade.</p>
       </div>
 
-      <div class="card">
-        <div class="tabs" role="tablist">
-          <button role="tab" aria-selected="true" data-tab="cliente">Cliente</button>
-          <button role="tab" aria-selected="false" data-tab="sistema">Sistema</button>
-          <button role="tab" aria-selected="false" data-tab="uso">Uso</button>
-          <button role="tab" aria-selected="false" data-tab="tarifas">Tarifas</button>
-        </div>
+      <div class="chip warn" id="avisoTarifa" hidden><span class="dot"></span>
+        <p>Tarifas de exemplo. Confira os valores da distribuidora do cliente em <a href="#tarifas">Tarifas e regras</a>.</p>
+      </div>
 
-        <!-- Cliente -->
-        <div class="tabpanel" role="tabpanel" data-panel="cliente">
-          <label class="f">Nome do cliente
-            <input id="nome" type="text" autocomplete="off" placeholder="ex.: Helton Petry">
-          </label>
-          <div class="cidade-uf">
-            <label class="f">Cidade
-              <input id="cidade" type="text" autocomplete="off" placeholder="ex.: Jaraguá do Sul">
-            </label>
-            <label class="f">Estado
-              <select id="uf">
-                <option value="">—</option>
-                <option value="AC">AC</option>
-                <option value="AL">AL</option>
-                <option value="AP">AP</option>
-                <option value="AM">AM</option>
-                <option value="BA">BA</option>
-                <option value="CE">CE</option>
-                <option value="DF">DF</option>
-                <option value="ES">ES</option>
-                <option value="GO">GO</option>
-                <option value="MA">MA</option>
-                <option value="MT">MT</option>
-                <option value="MS">MS</option>
-                <option value="MG">MG</option>
-                <option value="PA">PA</option>
-                <option value="PB">PB</option>
-                <option value="PR">PR</option>
-                <option value="PE">PE</option>
-                <option value="PI">PI</option>
-                <option value="RJ">RJ</option>
-                <option value="RN">RN</option>
-                <option value="RS">RS</option>
-                <option value="RO">RO</option>
-                <option value="RR">RR</option>
-                <option value="SC">SC</option>
-                <option value="SP">SP</option>
-                <option value="SE">SE</option>
-                <option value="TO">TO</option>
-              </select>
-            </label>
+      <div class="group">
+        <div class="txt">
+          <label for="nome">Nome do cliente</label>
+          <input id="nome" type="text" autocomplete="off" placeholder="ex.: Helton Petry">
+        </div>
+        <div class="cidade-uf">
+          <div class="txt">
+            <label for="cidade">Cidade</label>
+            <input id="cidade" type="text" autocomplete="off" placeholder="ex.: Jaraguá do Sul">
           </div>
-          <label class="f">Grupo
-            <div class="seg" data-name="grupo">
-              <button type="button" data-v="B">Grupo B</button>
-              <button type="button" data-v="A">Grupo A</button>
-            </div>
-          </label>
-          <div class="grid2">
-            <label class="f">Classe
-              <select id="classe">
-                <option value="residencial">Residencial</option>
-                <option value="comercial">Comercial</option>
-                <option value="industrial">Industrial</option>
-                <option value="rural">Rural</option>
-              </select>
-            </label>
-            <label class="f so-b">Ligação
-              <select id="ligacao">
-                <option value="mono">Monofásica (30 kWh)</option>
-                <option value="bi">Bifásica (50 kWh)</option>
-                <option value="tri">Trifásica (100 kWh)</option>
-              </select>
-            </label>
-          </div>
-          <label class="f">Consumo médio
-            <div class="un"><input id="consumo" type="number" inputmode="decimal" min="0" step="10"><span>kWh/mês</span></div>
-          </label>
-          <label class="f">Enquadramento GD
-            <select id="modalidade">
-              <option value="GD2">GD II · pedido a partir de 08/01/2023</option>
-              <option value="GD3">GD III · remoto &gt; 500 kW ou compartilhada ≥ 25%</option>
-              <option value="GD1">GD I · direito adquirido até 07/01/2023</option>
+          <div class="txt">
+            <label for="uf">Estado</label>
+            <select id="uf">
+              <option value="">—</option>
+              <option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option>
+              <option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option>
+              <option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option>
+              <option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option>
             </select>
-          </label>
-          <label class="chk so-gd1"><input type="checkbox" id="gd1Pequena"> Distribuidora com mercado &lt; 700 GWh/ano (GD I paga ECR)</label>
-          <label class="chk"><input type="checkbox" id="remoto"> Autoconsumo remoto (geração longe da carga)</label>
-        </div>
-
-        <!-- Sistema -->
-        <div class="tabpanel" role="tabpanel" data-panel="sistema" hidden>
-          <div class="eyebrow">Módulos</div>
-          <div class="lista" id="listaModulos"></div>
-          <button type="button" class="btn ghost sm add" data-add="modulos">+ módulo</button>
-
-          <div class="eyebrow">Inversores</div>
-          <div class="lista" id="listaInversores"></div>
-          <button type="button" class="btn ghost sm add" data-add="inversores">+ inversor</button>
-
-          <div class="eyebrow">Baterias e BESS</div>
-          <div class="lista" id="listaBaterias"></div>
-          <button type="button" class="btn ghost sm add" data-add="baterias">+ bateria / BESS</button>
-
-          <div class="tags" id="resumoSistema"></div>
-        </div>
-
-        <!-- Uso -->
-        <div class="tabpanel" role="tabpanel" data-panel="uso" hidden>
-          <label class="f">Simultaneidade · consumo na hora da geração <span class="mono destaque" id="simultVal">30%</span>
-            <input id="simultaneidade" type="range" min="0" max="100" step="5">
-          </label>
-          <div class="atalhos" id="atalhosSimult">
-            <button type="button" data-s="20">Residência fora o dia · 20%</button>
-            <button type="button" data-s="35">Home office · 35%</button>
-            <button type="button" data-s="60">Comércio diurno · 60%</button>
-            <button type="button" data-s="80">Indústria / irrigação · 80%</button>
           </div>
-          <label class="f">Produtividade do sistema
-            <div class="un"><input id="produtividade" type="number" inputmode="decimal" min="0" step="1"><span>kWh/kWp/mês</span></div>
-          </label>
-          <details>
-            <summary>Parâmetros da bateria</summary>
-            <div class="inner grid2">
-              <label class="f">Eficiência ida e volta
-                <div class="un"><input id="eficienciaBateria" type="number" inputmode="decimal" min="1" max="100"><span>%</span></div>
-              </label>
-              <label class="f">Ciclos por mês
-                <div class="un"><input id="ciclosMes" type="number" inputmode="decimal" min="0" step="1"><span>ciclos</span></div>
-              </label>
-              <label class="f">Horas de descarga
-                <div class="un"><input id="horasDescarga" type="number" inputmode="decimal" min="0" step="0.5"><span>h</span></div>
-              </label>
-            </div>
-          </details>
-        </div>
-
-        <!-- Tarifas -->
-        <div class="tabpanel" role="tabpanel" data-panel="tarifas" hidden>
-          <p class="hint">Valores sem tributos, em R$/kWh, conforme a resolução homologatória (REH) da distribuidora. Ficam salvos neste aparelho por grupo e classe.</p>
-          <label class="f">Distribuidora / referência
-            <input id="distribuidora" type="text" placeholder="ex.: Celesc REH 2026">
-          </label>
-          <div class="grid2">
-            <label class="f">Tarifa cheia (TE + TUSD)
-              <div class="un"><input id="tarifaCheia" type="number" inputmode="decimal" step="0.00001"><span>R$/kWh</span></div>
-            </label>
-            <label class="f">Tarifa SCEE (não-energia)
-              <div class="un"><input id="tarifaSCEE" type="number" inputmode="decimal" step="0.00001"><span>R$/kWh</span></div>
-            </label>
-            <label class="f">TUSD Fio B
-              <div class="un"><input id="fioB" type="number" inputmode="decimal" step="0.00001"><span>R$/kWh</span></div>
-            </label>
-            <label class="f">Ano de referência
-              <select id="anoFioB">
-                <option value="2026">2026 · Fio B 60%</option>
-                <option value="2027">2027 · Fio B 75%</option>
-                <option value="2028">2028 · Fio B 90%</option>
-              </select>
-            </label>
-            <label class="f">% do Fio B pago (GD II)
-              <div class="un"><input id="pctFioB" type="number" inputmode="decimal" min="0" max="100"><span>%</span></div>
-            </label>
-            <label class="f">Fator ECR
-              <div class="un"><input id="fatorECR" type="number" inputmode="decimal" min="0" max="100" step="0.1"><span>%</span></div>
-            </label>
-            <label class="f so-gd3">TUSD Fio A (GD III)
-              <div class="un"><input id="fioA" type="number" inputmode="decimal" step="0.00001"><span>R$/kWh</span></div>
-            </label>
-            <label class="f so-gd3">% do Fio A pago (GD III)
-              <div class="un"><input id="pctFioA" type="number" inputmode="decimal" min="0" max="100"><span>%</span></div>
-            </label>
-            <label class="f so-gd3">TFSEE + P&amp;D (GD III)
-              <div class="un"><input id="tfseePD" type="number" inputmode="decimal" step="0.00001"><span>R$/kWh</span></div>
-            </label>
-            <label class="f">Tributos na fatura
-              <div class="un"><input id="tributos" type="number" inputmode="decimal" min="0" max="60" step="0.5"><span>%</span></div>
-            </label>
-          </div>
-          <div class="row">
-            <button type="button" id="btnRestaurar" class="btn ghost sm">Restaurar exemplo</button>
-          </div>
-          <p class="note" id="notaUnitario"></p>
         </div>
       </div>
 
-      <div class="card">
-        <details>
-          <summary>Como o ECR funciona</summary>
-          <div class="inner">
-            <p><b>O que é.</b> Criado pela Lei 15.269/2025 e regulamentado pela REN ANEEL 1.176/2026. A CDE passou a ter teto, e o que passar dele é devolvido pelos próprios beneficiários, reduzindo o desconto que recebem.</p>
-            <p><b>Sobre o que incide.</b> Só sobre o benefício da energia compensada (a que vai para a rede e volta como crédito). Não é um aumento da conta toda.</p>
-            <pre class="code">ECR = Fator ECR × (Tarifa SCEE − Fio B pago) × kWh compensados</pre>
-            <p><b>Quem paga.</b> GD II e GD III. GD I só em distribuidoras com mercado abaixo de 700 GWh/ano.</p>
-            <p><b>Como reduzir.</b> Energia usada na hora da geração e energia que passa pela bateria não são compensadas, então não pagam ECR.</p>
-            <p><b>Quando.</b> A partir do orçamento da CDE de 2027. De janeiro a junho de 2027 pode vir embutido como desconto menor; depois, em linha própria na fatura.</p>
-            <p><b>Fator.</b> 52,4% é a prévia da ANEEL para a MMGD (NT 192/2026). Atualize na aba Tarifas quando sair o valor definitivo.</p>
-          </div>
-        </details>
+      <fieldset class="field">
+        <legend class="label">Grupo tarifário</legend>
+        <div class="seg seg2">
+          <input type="radio" name="grupo" id="grupoB" value="B"><label for="grupoB">Grupo B · baixa tensão</label>
+          <input type="radio" name="grupo" id="grupoA" value="A"><label for="grupoA">Grupo A · média/alta tensão</label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="label">Classe da unidade consumidora <small>define a tarifa usada</small></legend>
+        <div class="classes c4">
+          <div class="cls"><input type="radio" name="classe" id="cl-res" value="residencial"><label for="cl-res"><span class="name">Residencial</span><span class="sub">Subgrupo B1</span></label></div>
+          <div class="cls"><input type="radio" name="classe" id="cl-com" value="comercial"><label for="cl-com"><span class="name">Comercial</span><span class="sub">Comércio e serviços</span></label></div>
+          <div class="cls"><input type="radio" name="classe" id="cl-ind" value="industrial"><label for="cl-ind"><span class="name">Industrial</span><span class="sub">Classe industrial</span></label></div>
+          <div class="cls"><input type="radio" name="classe" id="cl-rur" value="rural"><label for="cl-rur"><span class="name">Rural</span><span class="sub">Subgrupo B2, agropecuária</span></label></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="field so-b">
+        <legend class="label">Ligação <small>custo de disponibilidade</small></legend>
+        <div class="seg seg3">
+          <input type="radio" name="ligacao" id="lig-mono" value="mono"><label for="lig-mono">Monofásica · 30 kWh</label>
+          <input type="radio" name="ligacao" id="lig-bi" value="bi"><label for="lig-bi">Bifásica · 50 kWh</label>
+          <input type="radio" name="ligacao" id="lig-tri" value="tri"><label for="lig-tri">Trifásica · 100 kWh</label>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label class="label" for="consumo">Consumo médio mensal <small>últimos 12 ciclos de faturamento</small></label>
+        <div class="num"><input id="consumo" type="number" inputmode="decimal" min="0" step="10"><span class="unit">kWh/mês</span></div>
+      </div>
+
+      <fieldset class="field">
+        <legend class="label">Enquadramento da geração <small>Lei 14.300/2022</small></legend>
+        <div class="classes c3">
+          <div class="cls"><input type="radio" name="modalidade" id="gd2" value="GD2"><label for="gd2"><span class="name">GD II</span><span class="sub">Pedido a partir de 08/01/2023</span><span class="fa">paga <strong>ECR</strong></span></label></div>
+          <div class="cls"><input type="radio" name="modalidade" id="gd3" value="GD3"><label for="gd3"><span class="name">GD III</span><span class="sub">Remoto &gt; 500 kW ou compartilhada ≥ 25%</span><span class="fa">paga <strong>ECR</strong></span></label></div>
+          <div class="cls"><input type="radio" name="modalidade" id="gd1" value="GD1"><label for="gd1"><span class="name">GD I</span><span class="sub">Direito adquirido até 07/01/2023</span><span class="fa">só em distrib. <strong>&lt; 700 GWh</strong></span></label></div>
+        </div>
+      </fieldset>
+
+      <div class="checks">
+        <label class="chk so-gd1"><input type="checkbox" id="gd1Pequena"> Distribuidora com mercado abaixo de 700 GWh/ano (GD I paga ECR)</label>
+        <label class="chk"><input type="checkbox" id="remoto"> Autoconsumo remoto (a geração fica longe da carga)</label>
       </div>
     </section>
 
-    <!-- ================= RESULTADO ================= -->
-    <section class="panel resultado" id="resultado" aria-label="Resultado">
-      <div class="card">
-        <div class="res-head">
-          <div>
-            <div class="cliente-res" id="rCliente" hidden></div>
-            <div class="eyebrow">ECR estimado</div>
-            <div class="big mono" id="rEcr">R$ 0</div>
-            <div class="sub-line" id="rEcrAno">R$ 0 por ano</div>
-          </div>
-          <span class="pill big" id="pillECR"><i></i><span>Paga ECR</span></span>
-        </div>
-
-        <div class="kpis">
-          <div class="kpi">
-            <span class="eyebrow">Economia com ECR</span>
-            <strong class="mono" id="rEconomia">R$ 0</strong>
-            <small id="rEconomiaPct">0%</small>
-          </div>
-          <div class="kpi">
-            <span class="eyebrow">Conta com solar</span>
-            <strong class="mono" id="rConta">R$ 0</strong>
-            <small id="rContaSem">sem solar: R$ 0</small>
-          </div>
-        </div>
-
-        <div class="comparativo" id="comparativo"></div>
+    <!-- ============ SISTEMA ============ -->
+    <section class="panel area-sistema" aria-labelledby="h-sistema">
+      <div class="panel-head">
+        <h2 id="h-sistema">Sistema</h2>
+        <p>Módulos, inversores e armazenamento propostos.</p>
       </div>
+      <div class="group">
+        <p class="group-title">Módulos</p>
+        <div class="lista" id="listaModulos"></div>
+        <button type="button" class="btn add" data-add="modulos">+ módulo</button>
+      </div>
+      <div class="group">
+        <p class="group-title">Inversores</p>
+        <div class="lista" id="listaInversores"></div>
+        <button type="button" class="btn add" data-add="inversores">+ inversor</button>
+      </div>
+      <div class="group">
+        <p class="group-title">Baterias e BESS</p>
+        <div class="lista" id="listaBaterias"></div>
+        <button type="button" class="btn add" data-add="baterias">+ bateria / BESS</button>
+      </div>
+      <ul class="report-parts" id="resumoSistema"></ul>
+    </section>
 
-      <div class="card">
-        <div class="eyebrow">Destino da energia gerada</div>
+    <!-- ============ USO ============ -->
+    <section class="panel area-uso" aria-labelledby="h-uso">
+      <div class="panel-head">
+        <h2 id="h-uso">Uso da energia</h2>
+        <p>Quanto da geração é consumido na hora, sem passar pela rede.</p>
+      </div>
+      <div class="field">
+        <label class="label" for="simultaneidade">Simultaneidade <small>consumo na hora da geração</small></label>
+        <div class="slider-linha">
+          <input id="simultaneidade" type="range" min="0" max="100" step="5">
+          <span class="slider-val" id="simultVal">30%</span>
+        </div>
+        <div class="atalhos" id="atalhosSimult">
+          <button type="button" data-s="20">Residência fora de dia · 20%</button>
+          <button type="button" data-s="35">Home office · 35%</button>
+          <button type="button" data-s="60">Comércio diurno · 60%</button>
+          <button type="button" data-s="80">Indústria / irrigação · 80%</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="produtividade">Produtividade do sistema <small>geração por kWp instalado</small></label>
+        <div class="num small"><input id="produtividade" type="number" inputmode="decimal" min="0" step="1"><span class="unit">kWh/kWp/mês</span></div>
+      </div>
+      <details class="mais">
+        <summary>Parâmetros da bateria</summary>
+        <div class="grid2">
+          <div class="field">
+            <label class="label" for="eficienciaBateria">Eficiência ida e volta</label>
+            <div class="num small"><input id="eficienciaBateria" type="number" inputmode="decimal" min="1" max="100"><span class="unit">%</span></div>
+          </div>
+          <div class="field">
+            <label class="label" for="ciclosMes">Ciclos por mês</label>
+            <div class="num small"><input id="ciclosMes" type="number" inputmode="decimal" min="0" step="1"><span class="unit">ciclos</span></div>
+          </div>
+          <div class="field">
+            <label class="label" for="horasDescarga">Horas de descarga</label>
+            <div class="num small"><input id="horasDescarga" type="number" inputmode="decimal" min="0" step="0.5"><span class="unit">h</span></div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ============ RESULTADO ============ -->
+    <aside class="result" id="resultado" aria-label="Resultado">
+      <div class="hero">
+        <p class="k" id="rCliente">ECR estimado</p>
+        <p class="big" id="rEcr">R$ 0</p>
+        <p class="raw" id="rEcrAno">R$ 0 por ano</p>
+      </div>
+      <div class="status" id="statusChips"></div>
+      <div class="stats">
+        <div class="stat"><span class="k">Economia com ECR</span><span class="v" id="rEconomia">R$ 0</span><span class="k" id="rEconomiaPct"></span></div>
+        <div class="stat"><span class="k">Conta com solar</span><span class="v" id="rConta">R$ 0</span><span class="k" id="rContaSem"></span></div>
+      </div>
+      <div class="report-card">
+        <h2>Destino da energia gerada</h2>
         <div class="ranks" id="distEnergia"></div>
       </div>
+      <div class="status" id="comparativo"></div>
+    </aside>
 
-      <div class="card">
-        <div class="eyebrow">Detalhamento mensal</div>
-        <div class="tblwrap"><table id="tabelaEnergia"></table></div>
-        <div class="tblwrap"><table id="tabelaReais"></table></div>
-        <p class="hint">Estimativa para apoio comercial. Não substitui o cálculo da distribuidora. Lei 15.269/2025 · REN ANEEL 1.176/2026.</p>
+    <!-- ============ TARIFAS ============ -->
+    <section class="panel area-dados" id="tarifas" aria-labelledby="h-tarifas">
+      <div class="panel-head">
+        <h2 id="h-tarifas">Tarifas e regras</h2>
+        <p>Valores sem tributos, em R$/kWh, da resolução homologatória (REH) da distribuidora. Ficam salvos neste aparelho por grupo e classe.</p>
       </div>
+      <div class="txt">
+        <label for="distribuidora">Distribuidora / referência</label>
+        <input id="distribuidora" type="text" placeholder="ex.: Celesc Distribuição S.A. · REH 2026">
+      </div>
+      <div class="grid2">
+        <div class="txt"><label for="tarifaCheia">Tarifa cheia <small>TE + TUSD</small></label><div class="num small"><input id="tarifaCheia" type="number" inputmode="decimal" step="0.00001"><span class="unit">R$/kWh</span></div></div>
+        <div class="txt"><label for="tarifaSCEE">Tarifa SCEE <small>componentes não-energia</small></label><div class="num small"><input id="tarifaSCEE" type="number" inputmode="decimal" step="0.00001"><span class="unit">R$/kWh</span></div></div>
+        <div class="txt"><label for="fioB">TUSD Fio B</label><div class="num small"><input id="fioB" type="number" inputmode="decimal" step="0.00001"><span class="unit">R$/kWh</span></div></div>
+        <div class="txt"><label for="anoFioB">Ano de referência</label>
+          <select id="anoFioB">
+            <option value="2026">2026 · Fio B 60%</option>
+            <option value="2027">2027 · Fio B 75%</option>
+            <option value="2028">2028 · Fio B 90%</option>
+          </select>
+        </div>
+        <div class="txt"><label for="pctFioB">% do Fio B pago <small>GD II</small></label><div class="num small"><input id="pctFioB" type="number" inputmode="decimal" min="0" max="100"><span class="unit">%</span></div></div>
+        <div class="txt"><label for="fatorECR">Fator ECR</label><div class="num small"><input id="fatorECR" type="number" inputmode="decimal" min="0" max="100" step="0.1"><span class="unit">%</span></div></div>
+        <div class="txt so-gd3"><label for="fioA">TUSD Fio A <small>GD III</small></label><div class="num small"><input id="fioA" type="number" inputmode="decimal" step="0.00001"><span class="unit">R$/kWh</span></div></div>
+        <div class="txt so-gd3"><label for="pctFioA">% do Fio A pago <small>GD III</small></label><div class="num small"><input id="pctFioA" type="number" inputmode="decimal" min="0" max="100"><span class="unit">%</span></div></div>
+        <div class="txt so-gd3"><label for="tfseePD">TFSEE + P&amp;D <small>GD III</small></label><div class="num small"><input id="tfseePD" type="number" inputmode="decimal" step="0.00001"><span class="unit">R$/kWh</span></div></div>
+        <div class="txt"><label for="tributos">Tributos na fatura <small>ICMS + PIS/COFINS</small></label><div class="num small"><input id="tributos" type="number" inputmode="decimal" min="0" max="60" step="0.5"><span class="unit">%</span></div></div>
+      </div>
+      <div class="row">
+        <button type="button" id="btnRestaurar" class="btn">Restaurar valores de exemplo</button>
+      </div>
+      <p class="report-msg info" id="notaUnitario"></p>
     </section>
   </div>
 
-  <!-- Barra fixa no celular -->
-  <a class="barra-movel" href="#resultado" id="barraMovel">
-    <span><small>ECR</small><b class="mono" id="mEcr">R$ 0</b></span>
-    <span><small>Economia</small><b class="mono" id="mEconomia">R$ 0</b></span>
-    <span class="ver">Ver resultado ↓</span>
-  </a>
-
-  <div class="toast" id="toast" role="status"></div>
-
-  <template id="tplModulo">
-    <div class="item">
-      <input type="number" inputmode="numeric" min="0" class="qtd" aria-label="Quantidade" data-k="qtd">
-      <span class="x">×</span>
-      <div class="un"><input type="number" inputmode="numeric" min="0" step="5" aria-label="Potência do módulo" data-k="potenciaW"><span>W</span></div>
-      <button type="button" class="btn ghost rem" aria-label="Remover">✕</button>
+  <section class="memo">
+    <div class="memo-head">
+      <h2>Memória de cálculo</h2>
+      <button type="button" class="btn" id="btnCopiarMemo">Copiar</button>
     </div>
-  </template>
-  <template id="tplInversor">
-    <div class="item">
-      <input type="number" inputmode="numeric" min="0" class="qtd" aria-label="Quantidade" data-k="qtd">
-      <span class="x">×</span>
-      <div class="un"><input type="number" inputmode="decimal" min="0" step="0.5" aria-label="Potência do inversor" data-k="potenciaKW"><span>kW</span></div>
-      <button type="button" class="btn ghost rem" aria-label="Remover">✕</button>
+    <pre id="memoria"></pre>
+    <div class="grid2 tabelas">
+      <div class="tbl-wrap"><table id="tabelaEnergia"></table></div>
+      <div class="tbl-wrap"><table id="tabelaReais"></table></div>
     </div>
-  </template>
-  <template id="tplBateria">
-    <div class="item-bat">
-      <div class="item">
-        <select class="qtd-sel" aria-label="Quantidade" data-k="qtd"></select>
-        <span class="x">×</span>
-        <select class="modelo" aria-label="Modelo da bateria ou BESS" data-k="modelo"></select>
-        <button type="button" class="btn ghost rem" aria-label="Remover">✕</button>
+  </section>
+
+  <div class="lower">
+    <section>
+      <h2>Quando o ECR se aplica</h2>
+      <ul class="reqs">
+        <li><span>GD II e GD III pagam ECR sobre a energia compensada.<small>Pedidos de conexão a partir de 08/01/2023 e geração remota acima de 500 kW ou compartilhada com participante de 25% ou mais.</small></span></li>
+        <li><span>GD I só paga em distribuidora com mercado abaixo de 700 GWh/ano.<small>Nas maiores, o benefício continua integral.</small></span></li>
+        <li><span>Energia consumida na hora da geração não paga ECR.<small>Ela não passa pela rede, então não é compensada.</small></span></li>
+        <li><span>Energia que passa pela bateria também não paga.<small>Bateria e simultaneidade são os dois jeitos de reduzir o encargo.</small></span></li>
+        <li><span>Começa com o orçamento da CDE de 2027.<small>De janeiro a junho de 2027 pode vir embutido como desconto menor; depois, em linha própria na fatura.</small></span></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Base normativa</h2>
+      <div class="formula">ECR = Fator × (SCEE − Fio B pago) × E<sub>comp</sub></div>
+      <dl class="defs">
+        <dt>Fator</dt><dd>Fator ECR da rubrica; 52,4% é a prévia da ANEEL para MMGD (NT 192/2026)</dd>
+        <dt>SCEE</dt><dd>tarifa dos componentes não-energia aplicada à energia compensada, em R$/kWh</dd>
+        <dt>Fio B</dt><dd>parcela da TUSD Fio B já paga pela GD II (Lei 14.300, art. 27)</dd>
+        <dt>E<sub>comp</sub></dt><dd>energia injetada e depois compensada na fatura, em kWh/mês</dd>
+      </dl>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Ano</th><th class="n">Fio B pago pela GD II</th></tr></thead>
+          <tbody>
+            <tr><td>2026</td><td class="n">60%</td></tr>
+            <tr><td>2027</td><td class="n">75%</td></tr>
+            <tr><td>2028</td><td class="n">90%</td></tr>
+          </tbody>
+        </table>
       </div>
-      <p class="hint spec"></p>
-    </div>
-  </template>
+      <p class="src">Fontes: Lei nº 15.269/2025 (art. 13, §§ 19 e 20 da Lei nº 10.438/2002); REN ANEEL nº 1.176/2026; Lei nº 14.300/2022, art. 27.</p>
+    </section>
+  </div>
 
-  <script src="js/catalogo.js?v=9"></script>
-  <script src="js/calc.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
+  <footer>Ferramenta de apoio comercial. É uma estimativa: o valor do ECR que vale é o calculado pela distribuidora na fatura, com o Fator ECR definitivo publicado pela ANEEL.</footer>
+</div>
+
+<!-- Barra fixa no celular -->
+<a class="barra-movel" href="#resultado" id="barraMovel">
+  <span><small>ECR</small><b id="mEcr">R$ 0</b></span>
+  <span><small>Economia</small><b id="mEconomia">R$ 0</b></span>
+  <span class="ver-res">Ver resultado ↓</span>
+</a>
+
+<div class="toast" id="toast" role="status"></div>
+
+<template id="tplModulo">
+  <div class="item">
+    <div class="num small qtd"><input type="number" inputmode="numeric" min="0" aria-label="Quantidade" data-k="qtd"><span class="unit">un</span></div>
+    <span class="x">×</span>
+    <div class="num small"><input type="number" inputmode="numeric" min="0" step="5" aria-label="Potência do módulo" data-k="potenciaW"><span class="unit">W</span></div>
+    <button type="button" class="btn rem" aria-label="Remover">✕</button>
+  </div>
+</template>
+<template id="tplInversor">
+  <div class="item">
+    <div class="num small qtd"><input type="number" inputmode="numeric" min="0" aria-label="Quantidade" data-k="qtd"><span class="unit">un</span></div>
+    <span class="x">×</span>
+    <div class="num small"><input type="number" inputmode="decimal" min="0" step="0.5" aria-label="Potência do inversor" data-k="potenciaKW"><span class="unit">kW</span></div>
+    <button type="button" class="btn rem" aria-label="Remover">✕</button>
+  </div>
+</template>
+<template id="tplBateria">
+  <div class="item-bat">
+    <div class="item">
+      <select class="qtd-sel" aria-label="Quantidade" data-k="qtd"></select>
+      <span class="x">×</span>
+      <select class="modelo" aria-label="Modelo da bateria ou BESS" data-k="modelo"></select>
+      <button type="button" class="btn rem" aria-label="Remover">✕</button>
+    </div>
+    <p class="hint spec"></p>
+  </div>
+</template>
+
+<script src="js/catalogo.js?v=10"></script>
+<script src="js/calc.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
 </body>
 </html>

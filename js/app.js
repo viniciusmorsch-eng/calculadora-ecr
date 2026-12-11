@@ -145,15 +145,20 @@
   ligar('cidade', () => estado.cliente, 'cidade', 'txt');
   ligar('uf', () => estado.cliente, 'uf', 'txt');
   ligar('consumo', () => estado.cliente, 'consumoKWh');
-  ligar('ligacao', () => estado.cliente, 'ligacao', 'txt');
-  ligar('modalidade', () => estado.cliente, 'modalidade', 'txt');
   ligar('gd1Pequena', () => estado.cliente, 'gd1Pequena', 'bool');
   ligar('remoto', () => estado.cliente, 'remoto', 'bool');
   ['produtividade', 'eficienciaBateria', 'ciclosMes', 'horasDescarga'].forEach((k) => ligar(k, () => estado.uso, k));
   ['tarifaCheia', 'tarifaSCEE', 'fioB', 'pctFioB', 'fioA', 'pctFioA', 'tfseePD', 'fatorECR', 'tributos'].forEach((k) => ligar(k, tarifasAtuais, k));
   ligar('distribuidora', tarifasAtuais, 'distribuidora', 'txt');
 
-  $('classe').addEventListener('change', (e) => { estado.cliente.classe = e.target.value; preencher(); atualizar(); });
+  // Alternadores e cartões (radios): grupo, classe, ligação e modalidade
+  document.querySelectorAll('input[type=radio][name]').forEach((r) => r.addEventListener('change', () => {
+    if (!r.checked) return;
+    estado.cliente[r.name] = r.value;
+    if (r.name === 'grupo' || r.name === 'classe') preencher();
+    atualizar();
+  }));
+  const marcar = (name, v) => { const el = document.querySelector(`input[type=radio][name="${name}"][value="${v}"]`); if (el) el.checked = true; };
   $('anoFioB').addEventListener('change', (e) => {
     const t = tarifasAtuais();
     t.anoFioB = +e.target.value;
@@ -162,13 +167,6 @@
     atualizar();
   });
 
-  document.querySelectorAll('.seg').forEach((seg) => {
-    seg.addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b) return;
-      estado.cliente[seg.dataset.name] = b.dataset.v;
-      preencher(); atualizar();
-    });
-  });
 
   const slider = $('simultaneidade');
   slider.addEventListener('input', () => { estado.uso.simultaneidade = +slider.value; atualizar(); });
@@ -185,14 +183,11 @@
   // ---------- Preencher formulário a partir do estado ----------
   function preencher() {
     const c = estado.cliente;
-    document.querySelectorAll('.seg[data-name="grupo"] button').forEach((b) => b.classList.toggle('ativo', b.dataset.v === c.grupo));
+    ['grupo', 'classe', 'ligacao', 'modalidade'].forEach((k) => marcar(k, c[k]));
     $('nome').value = c.nome || '';
     $('cidade').value = c.cidade || '';
     $('uf').value = c.uf ?? 'SC';
-    $('classe').value = c.classe;
-    $('ligacao').value = c.ligacao;
     $('consumo').value = c.consumoKWh;
-    $('modalidade').value = c.modalidade;
     $('gd1Pequena').checked = !!c.gd1Pequena;
     $('remoto').checked = !!c.remoto;
     Object.entries(estado.uso).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
@@ -241,11 +236,11 @@
     // Resultado principal
     const local = !(c.cidade || '').trim() ? '' : [c.cidade, c.uf].map((x) => (x || '').trim()).filter(Boolean).join('/');
     const idCli = [c.nome, local].map((x) => (x || '').trim()).filter(Boolean).join(' · ');
-    $('rCliente').hidden = !idCli;
-    $('rCliente').textContent = idCli;
+    $('rCliente').textContent = idCli ? `ECR estimado · ${idCli}` : 'ECR estimado';
     const nomes = { GD1: 'GD I', GD2: 'GD II', GD3: 'GD III' };
-    $('rEcr').innerHTML = `${brl(R.ecr)}<span class="sub-line"> /mês</span>`;
-    $('rEcrAno').textContent = u.aplicaECR ? `${brl(R.ecrAno)} por ano · ${kwh(e.compensada)} compensados/mês` : 'GD I em distribuidora com mercado ≥ 700 GWh/ano não paga ECR';
+    $('rEcr').innerHTML = `${brl(R.ecr)}<span>/mês</span>`;
+    $('verFator').textContent = `Fator ECR ${n1(num0(t.fatorECR))}%${num0(t.fatorECR) === 52.4 ? ' · prévia' : ''}`;
+    $('rEcrAno').innerHTML = u.aplicaECR ? `<b>${brl(R.ecrAno)}</b> por ano · ${kwh(e.compensada)} compensados/mês` : 'GD I em distribuidora com mercado ≥ 700 GWh/ano não paga ECR';
     $('rEconomia').textContent = `${brl(R.economiaComECR)}/mês`;
     $('rEconomiaPct').textContent = `${pct(r.pctEconomiaComECR)} da conta · sem ECR ${pct(r.pctEconomiaSemECR)}`;
     $('rConta').textContent = `${brl(R.faturaComECR)}/mês`;
@@ -253,33 +248,32 @@
     $('mEcr').textContent = brl(R.ecr);
     $('mEconomia').textContent = brl(R.economiaComECR);
 
-    const pill = $('pillECR');
     const pesoECR = R.faturaSemSolar > 0 ? R.ecr / R.faturaSemSolar : 0;
-    pill.className = 'pill big ' + (!u.aplicaECR ? 'good' : pesoECR > 0.15 ? 'serious' : pesoECR > 0.05 ? 'warn' : 'good');
-    pill.lastElementChild.textContent = !u.aplicaECR ? 'Isento de ECR' : `${pct(pesoECR)} da conta original`;
-
-    const st = $('statusPill');
-    st.className = 'status ' + (t.exemplo ? 'demo' : 'on');
-    st.lastElementChild.textContent = `${nomes[c.modalidade]} · Fator ${n1(num0(t.fatorECR))}% · ${t.exemplo ? 'tarifa de exemplo' : (t.distribuidora || 'tarifa própria')}`;
+    const chip = (tipo, html) => `<div class="chip ${tipo}"><span class="dot"></span><p>${html}</p></div>`;
+    $('statusChips').innerHTML = [
+      !u.aplicaECR ? chip('ok', '<b>Isento de ECR</b> nesta modalidade.')
+        : chip(pesoECR > 0.05 ? 'warn' : 'ok', `ECR equivale a <b>${pct(pesoECR)}</b> da conta original sem solar.`),
+      chip('info', `${nomes[c.modalidade]} · Grupo ${c.grupo} ${c.classe} · ${t.exemplo ? 'tarifa de exemplo' : esc(t.distribuidora || 'tarifa própria')}`),
+    ].join('');
 
     // Resumo do sistema
     const tags = [
       `${n1(d.kWp)} kWp`, `${d.nModulos} módulos`, `${n1(d.kWca)} kW inversor`,
       d.bateriaKWh ? `${n1(d.bateriaUtilKWh)} kWh úteis / ${n1(d.bateriaKW)} kW armazenamento` : null,
       `~${kwh(e.geracao)}/mês`, `cobre ${pct(e.cobertura)} do consumo`,
-    ].filter(Boolean).map((x) => `<span class="pill">${x}</span>`);
+    ].filter(Boolean).map((x) => `<li>${x}</li>`);
     if (d.kWca && (d.razaoCCCA > 1.35 || d.razaoCCCA < 0.8)) {
-      tags.push(`<span class="pill warn"><i></i>Razão CC/CA ${n1(d.razaoCCCA)}: confira</span>`);
+      tags.push(`<li class="alerta">Razão CC/CA ${n1(d.razaoCCCA)}: confira</li>`);
     }
     $('resumoSistema').innerHTML = tags.join('');
 
     // Destino da energia gerada
     const G = e.geracao || 1;
     $('distEnergia').innerHTML = [
-      ['Autoconsumo instantâneo', e.autoconsumo, 'var(--s3)', 'sem ECR'],
-      ['Via bateria', e.bateria + e.perdasBateria, 'var(--s1)', 'sem ECR' + (e.perdasBateria > 0.5 ? ` · ${kwh(e.perdasBateria)} de perdas` : '')],
-      ['Compensada na fatura', e.compensada, 'var(--s2)', 'base do ECR'],
-      ['Sobra de créditos', e.creditos, 'var(--pt)', 'banco de créditos (60 meses)'],
+      ['Autoconsumo instantâneo', e.autoconsumo, 'var(--c-auto)', 'sem ECR'],
+      ['Via bateria', e.bateria + e.perdasBateria, 'var(--c-bat)', 'sem ECR' + (e.perdasBateria > 0.5 ? ` · ${kwh(e.perdasBateria)} de perdas` : '')],
+      ['Compensada na fatura', e.compensada, 'var(--c-comp)', 'base do ECR'],
+      ['Sobra de créditos', e.creditos, 'var(--c-cred)', 'banco de créditos (60 meses)'],
     ].map(([nm, v, cor, obs]) => `<div class="rk" style="--c:${cor}"><span class="sw"></span><span class="nm">${nm}</span>` +
       `<span class="tr"><i style="width:${Math.min(100, (v / G) * 100)}%"></i></span><span class="pc">${pct(v / G)}</span>` +
       `<span class="mt">${kwh(v)}/mês · ${obs}</span></div>`).join('');
@@ -307,15 +301,43 @@
     $('notaUnitario').innerHTML = `Por kWh compensado: benefício bruto ${brl2(u.beneficio)} ` +
       `(SCEE ${brl2(u.scee)} − pago pela GD ${brl2(u.pagoGD)}) → ECR ${brl2(u.ecr)}.`;
 
+    $('memoria').innerHTML = memoria(r, t);
     comparativo(r);
     salvar();
   }
+
+  // Memória de cálculo em texto (copiável)
+  function memoria(r, t) {
+    const e = r.energia, R = r.reais, u = r.unitario, c = estado.cliente;
+    const k = (txt) => `<span class="c">${txt}</span>`;
+    const L = [
+      k('# Energia (kWh/mês)'),
+      `Geração        = ${n1(r.dimensionamento.kWp)} kWp × ${n1(estado.uso.produtividade)} = ${kwh(e.geracao)}`,
+      `Autoconsumo    = mín(geração × ${c.remoto ? 0 : estado.uso.simultaneidade}%, consumo) = ${kwh(e.autoconsumo)}`,
+      r.dimensionamento.bateriaKWh ? `Bateria        = ${kwh(e.bateria)} entregues (${kwh(e.perdasBateria)} de perdas)` : null,
+      `Injetada       = ${kwh(e.injetada)}`,
+      `Compensada     = ${kwh(e.compensada)}  ${k('← base do ECR')}`,
+      '',
+      k('# Benefício por kWh compensado (R$)'),
+      `Tarifa SCEE    = ${brl2(u.scee)}`,
+      `Pago pela GD   = ${brl2(u.pagoGD)}`,
+      `Benefício CDE  = ${brl2(u.beneficio)}`,
+      `ECR/kWh        = ${brl2(u.beneficio)} × ${n1(u.fator * 100)}% = ${brl2(u.ecr)}`,
+      '',
+      k('# Fatura (R$/mês' + (num0(t.tributos) ? `, com ${n1(num0(t.tributos))}% de tributos` : ', sem tributos') + ')'),
+      `ECR            = ${kwh(e.compensada)} × ${brl2(u.ecr)} = ${brl(R.ecr)}`,
+      `Conta sem solar ${brl(R.faturaSemSolar)} → com solar e ECR ${brl(R.faturaComECR)}`,
+      `Economia       = ${brl(R.economiaComECR)} (${pct(r.pctEconomiaComECR)})`,
+    ];
+    return L.filter((l) => l !== null).join('\n');
+  }
+  const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
   function comparativo(r) {
     const box = $('comparativo');
     if (!r.unitario.aplicaECR || estado.cliente.remoto) {
       box.innerHTML = estado.cliente.remoto
-        ? 'No autoconsumo remoto toda a geração é compensada, então todo o benefício fica sujeito ao ECR. Bateria e simultaneidade não ajudam aqui.'
+        ? '<div class="chip warn"><span class="dot"></span><p>No autoconsumo remoto toda a geração é compensada, então todo o benefício fica sujeito ao ECR. Bateria e simultaneidade não ajudam aqui.</p></div>'
         : '';
       return;
     }
@@ -341,7 +363,7 @@
       const dif = r.reais.ecr - mais.reais.ecr;
       if (dif > 1) msgs.push(`Deslocar consumo para o dia (simultaneidade ${s}% → ${s + 20}%) reduz o ECR em <b>${brl(dif)}/mês</b>.`);
     }
-    box.innerHTML = msgs.map((m) => `<p>${m}</p>`).join('');
+    box.innerHTML = msgs.map((m) => `<div class="chip ok"><span class="dot"></span><p>${m}</p></div>`).join('');
   }
 
   // ---------- Compartilhar resumo ----------
@@ -351,7 +373,7 @@
     const nomes = { GD1: 'GD I', GD2: 'GD II', GD3: 'GD III' };
     const texto = [
       '*Simulação de ECR – Energia Solar*',
-      $('rCliente').textContent || null,
+      [c.nome, (c.cidade || '').trim() ? [c.cidade, c.uf].filter(Boolean).join('/') : ''].map((x) => (x || '').trim()).filter(Boolean).join(' · ') || null,
       `Perfil: Grupo ${c.grupo}, ${c.classe}, ${nomes[c.modalidade]}${c.remoto ? ', autoconsumo remoto' : ''}`,
       `Consumo: ${kwh(e.consumo)}/mês`,
       `Sistema: ${n1(d.kWp)} kWp (${d.nModulos} módulos), inversor ${n1(d.kWca)} kW${d.bateriaKWh ? `, armazenamento ${descreverBaterias(estado.sistema.baterias)} (${n1(d.bateriaUtilKWh)} kWh úteis)` : ''}`,
@@ -401,14 +423,9 @@
     aplicarTema();
   });
 
-  // ---------- Abas ----------
-  const abas = document.querySelectorAll('.tabs [data-tab]');
-  function abrirAba(nome) {
-    abas.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === nome)));
-    document.querySelectorAll('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== nome));
-  }
-  abas.forEach((b) => b.addEventListener('click', () => abrirAba(b.dataset.tab)));
-  document.querySelector('#avisoTarifa b').addEventListener('click', () => abrirAba('tarifas'));
+  $('btnCopiarMemo').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('memoria').textContent); toast('Memória copiada'); } catch (_) { toast('Não foi possível copiar'); }
+  });
 
   // Barra fixa do celular some quando o resultado está na tela
   if ('IntersectionObserver' in window) {
