@@ -193,3 +193,4 @@ tr.forte td { font-weight: 600; background: var(--hl); }
   .brand { gap: 10px; }
 }
 .cliente-res { font-family: var(--f-display); font-weight: 700; font-size: 18px; margin-bottom: 6px; }
+.cidade-uf { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; }

@@ -16,7 +16,7 @@
   const CAMPOS_TARIFA = Object.keys(TARIFA_EXEMPLO.B);
 
   const PADRAO = {
-    cliente: { nome: '', cidade: '', grupo: 'B', classe: 'residencial', ligacao: 'bi', consumoKWh: 500, modalidade: 'GD2', gd1Pequena: false, remoto: false },
+    cliente: { nome: '', cidade: '', uf: 'SC', grupo: 'B', classe: 'residencial', ligacao: 'bi', consumoKWh: 500, modalidade: 'GD2', gd1Pequena: false, remoto: false },
     sistema: {
       modulos: [{ qtd: 8, potenciaW: 585 }],
       inversores: [{ qtd: 1, potenciaKW: 4 }],
@@ -100,6 +100,7 @@
 
   ligar('nome', () => estado.cliente, 'nome', 'txt');
   ligar('cidade', () => estado.cliente, 'cidade', 'txt');
+  ligar('uf', () => estado.cliente, 'uf', 'txt');
   ligar('consumo', () => estado.cliente, 'consumoKWh');
   ligar('ligacao', () => estado.cliente, 'ligacao', 'txt');
   ligar('modalidade', () => estado.cliente, 'modalidade', 'txt');
@@ -144,6 +145,7 @@
     document.querySelectorAll('.seg[data-name="grupo"] button').forEach((b) => b.classList.toggle('ativo', b.dataset.v === c.grupo));
     $('nome').value = c.nome || '';
     $('cidade').value = c.cidade || '';
+    $('uf').value = c.uf ?? 'SC';
     $('classe').value = c.classe;
     $('ligacao').value = c.ligacao;
     $('consumo').value = c.consumoKWh;
@@ -191,7 +193,8 @@
     const d = r.dimensionamento, e = r.energia, R = r.reais, u = r.unitario;
 
     // Resultado principal
-    const idCli = [c.nome, c.cidade].map((x) => (x || '').trim()).filter(Boolean).join(' · ');
+    const local = [c.cidade, c.uf].map((x) => (x || '').trim()).filter(Boolean).join('/');
+    const idCli = [c.nome, local].map((x) => (x || '').trim()).filter(Boolean).join(' · ');
     $('rCliente').hidden = !idCli;
     $('rCliente').textContent = idCli;
     const nomes = { GD1: 'GD I', GD2: 'GD II', GD3: 'GD III' };
@@ -298,7 +301,7 @@
     const nomes = { GD1: 'GD I', GD2: 'GD II', GD3: 'GD III' };
     const texto = [
       '*Simulação de ECR – Energia Solar*',
-      (c.nome || c.cidade) ? [c.nome, c.cidade].filter(Boolean).join(' · ') : null,
+      $('rCliente').textContent || null,
       `Perfil: Grupo ${c.grupo}, ${c.classe}, ${nomes[c.modalidade]}${c.remoto ? ', autoconsumo remoto' : ''}`,
       `Consumo: ${kwh(e.consumo)}/mês`,
       `Sistema: ${n1(d.kWp)} kWp (${d.nModulos} módulos), inversor ${n1(d.kWca)} kW${d.bateriaKWh ? `, bateria ${n1(d.bateriaKWh)} kWh` : ''}`,

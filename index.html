@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon.svg">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
   <header class="top">
@@ -49,12 +49,44 @@
 
         <!-- Cliente -->
         <div class="tabpanel" role="tabpanel" data-panel="cliente">
-          <div class="grid2">
-            <label class="f">Nome do cliente
-              <input id="nome" type="text" autocomplete="off" placeholder="ex.: Helton Petry">
-            </label>
+          <label class="f">Nome do cliente
+            <input id="nome" type="text" autocomplete="off" placeholder="ex.: Helton Petry">
+          </label>
+          <div class="cidade-uf">
             <label class="f">Cidade
-              <input id="cidade" type="text" autocomplete="off" placeholder="ex.: Jaraguá do Sul/SC">
+              <input id="cidade" type="text" autocomplete="off" placeholder="ex.: Jaraguá do Sul">
+            </label>
+            <label class="f">Estado
+              <select id="uf">
+                <option value="">—</option>
+                <option value="AC">AC</option>
+                <option value="AL">AL</option>
+                <option value="AP">AP</option>
+                <option value="AM">AM</option>
+                <option value="BA">BA</option>
+                <option value="CE">CE</option>
+                <option value="DF">DF</option>
+                <option value="ES">ES</option>
+                <option value="GO">GO</option>
+                <option value="MA">MA</option>
+                <option value="MT">MT</option>
+                <option value="MS">MS</option>
+                <option value="MG">MG</option>
+                <option value="PA">PA</option>
+                <option value="PB">PB</option>
+                <option value="PR">PR</option>
+                <option value="PE">PE</option>
+                <option value="PI">PI</option>
+                <option value="RJ">RJ</option>
+                <option value="RN">RN</option>
+                <option value="RS">RS</option>
+                <option value="RO">RO</option>
+                <option value="RR">RR</option>
+                <option value="SC">SC</option>
+                <option value="SP">SP</option>
+                <option value="SE">SE</option>
+                <option value="TO">TO</option>
+              </select>
             </label>
           </div>
           <label class="f">Grupo
@@ -287,7 +319,7 @@
     </div>
   </template>
 
-  <script src="js/calc.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/calc.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>
